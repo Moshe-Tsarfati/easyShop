@@ -128,6 +128,7 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .sheet button.danger{color:var(--danger)}
 .sheet button.cancel{text-align:center;font-weight:600;margin-top:8px;border-radius:12px;background:var(--bg);border:0}
 #q{padding-left:46px}
+.ver{font-size:11px;font-weight:400;color:var(--mut);vertical-align:middle}
 .qclear{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:15px;display:grid;place-items:center;z-index:2}
 .undob{border:0;background:var(--acc2);color:var(--acc);font-weight:700;font-size:14px;border-radius:10px;padding:7px 11px}
 .row.swipe{touch-action:pan-y;transition:background .15s}
@@ -151,7 +152,7 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header class="top">
-  <div class="hrow"><h1 id="title">רשימת קניות</h1><span id="count" class="count"></span><button class="undob" id="undoBtn" type="button" hidden>↶ בטל</button><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
+  <div class="hrow"><h1><span id="title">רשימת קניות</span> <small id="ver" class="ver"></small></h1><span id="count" class="count"></span><button class="undob" id="undoBtn" type="button" hidden>↶ בטל</button><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
   <div class="adder" id="adder">
     <input id="q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" placeholder="מה צריך? (אפשר עם כמות: גזר 6)">
     <button class="qclear" id="qclear" type="button" aria-label="נקה" hidden>✕</button>
@@ -210,7 +211,7 @@ const SEED=[
  {name:'🧊 גלידות',type:'',items:['גלידה']}
 ];
 const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
-const APP_VERSION='v4';
+const APP_VERSION='v5';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -979,6 +980,7 @@ function bind(){
 
 /* ---------- הפעלה ---------- */
 (async function init(){
+  $('#ver').textContent=APP_VERSION;
   state=await load();normalize();bind();renderAll();setTab('list');checkPersist();
   if(!state.savedAt)save();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
