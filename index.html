@@ -30,12 +30,29 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
 #q,#dbq{width:100%;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);outline:none;-webkit-appearance:none}
 #q:focus,#dbq:focus{border-color:var(--acc)}
 #sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);overflow:hidden;z-index:30;max-height:60vh;overflow-y:auto}
-.sg{display:flex;width:100%;align-items:center;gap:8px;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font-size:17px;text-align:right}
+.sg{display:flex;width:100%;align-items:stretch;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font-size:17px;text-align:right;padding:0}
 .sg:first-child{border-top:0}
 .sg:first-child:not(.new){background:var(--acc2)}
-.sg em{font-style:normal;font-size:12px;color:var(--acc)}
-.sg small{color:var(--mut);margin-inline-start:auto;font-size:12px;text-align:left}
-.sg.new{color:var(--acc);font-weight:600}
+.sg-main{flex:1;min-width:0;border:0;background:none;color:var(--fg);text-align:right;padding:10px 14px;font-size:17px;line-height:1.3}
+.sg-main .sn{display:block;word-break:break-word}
+.sg-main small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.sg em{font-style:normal;font-size:12px;color:var(--acc);margin-inline-start:6px;white-space:nowrap}
+.sg-qty{width:25%;flex:none;border:0;border-inline-start:1px solid var(--line);background:none;color:var(--acc);font-weight:700;font-size:15px;padding:0 4px}
+.sg-qty:active,.sg-main:active{background:var(--acc2)}
+.sg.new{color:var(--acc);font-weight:600;padding:13px 14px}
+.qov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120;display:flex;align-items:flex-start;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+.qbox{background:var(--card);color:var(--fg);border-radius:18px;width:100%;max-width:440px;padding:16px}
+.qhead{display:flex;align-items:flex-start;gap:8px}
+.qhead div{flex:1}
+.qhead small{display:block;color:var(--mut);font-size:13px}
+.qhead b{display:block;font-size:19px;font-weight:700;word-break:break-word}
+.qdigits{position:relative;display:flex;justify-content:center;gap:10px;margin:16px 0 6px;direction:ltr}
+.qd{width:66px;height:78px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:42px;font-weight:700}
+.qd.cur{border-color:var(--acc)}
+.qd.empty{color:var(--mut);font-weight:400}
+.qdigits input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;caret-color:transparent}
+.qhint{text-align:center;font-size:12.5px;color:var(--mut);margin-bottom:14px}
+.qok{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;padding:16px}
 .tab{display:none;padding:0 12px 24px}.tab.active{display:block}
 .grp{margin-top:14px}
 .grp-h{font-size:13px;font-weight:700;color:var(--mut);padding:0 6px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -342,10 +359,10 @@ function renderSugg(){
   const {name,note}=parseEntry(q.value);
   suggRes=search(q.value);
   const inList=new Map(state.list.filter(e=>e.pid).map(e=>[e.pid,e]));
-  let h=suggRes.map((r,i)=>{const e=inList.get(r.it.id);const tag=e?(e.checked?'<em>מסומן · יחזור</em>':'<em>✓ ברשימה</em>'):'';
-    return `<button class="sg" data-i="${i}" type="button"><span>${esc(r.it.name)}</span>${tag}<small>${esc(secText(r.s))}</small></button>`;}).join('');
+  let h=suggRes.map((r,i)=>{const e=inList.get(r.it.id);const tag=e?(e.checked?'<em>מסומן · יחזור</em>':`<em>✓ ברשימה${e.note?' · '+esc(e.note):''}</em>`):'';
+    return `<div class="sg"><button class="sg-main" data-i="${i}" type="button"><span class="sn">${esc(r.it.name)}${tag}</span><small>${esc(secText(r.s))}</small></button><button class="sg-qty" data-qi="${i}" type="button">+ כמות</button></div>`;}).join('');
   if(name&&!suggRes.some(r=>norm(r.it.name)===norm(name)))
-    h+=`<button class="sg new" data-new="1" type="button">＋ הוסף “${esc(name)}”${note?` (${esc(note)})`:''} כפריט חדש</button>`;
+    h+=`<button class="sg new" type="button">＋ הוסף “${esc(name)}”${note?` (${esc(note)})`:''} כפריט חדש</button>`;
   box.innerHTML=h;box.hidden=!h;
 }
 function addToList(pid,note=''){
@@ -354,7 +371,7 @@ function addToList(pid,note=''){
   let e=state.list.find(x=>x.pid===pid);
   if(e){
     if(e.checked){e.checked=false;e.checkedAt=0;toast(`“${loc.it.name}” חזר לרשימה`);}
-    else toast(`“${loc.it.name}” כבר ברשימה`);
+    else toast(note?`“${loc.it.name}” · הכמות עודכנה ל־${note}`:`“${loc.it.name}” כבר ברשימה`);
     if(note)e.note=note;
   }else{
     e={id:uid(),pid,name:loc.it.name,sid:null,note,checked:false,addedAt:Date.now(),checkedAt:0};
@@ -363,6 +380,34 @@ function addToList(pid,note=''){
   flashId=e.id;commit();
 }
 function pickSugg(r){const {note}=parseEntry($('#q').value);addToList(r.it.id,note);const q=$('#q');q.value='';q.focus();renderSugg();}
+/* חלון כמות: מקלדת מספרים, עד 2 ספרות, ספרה שנייה מאשרת מיד.
+   נפתח באופן סינכרוני בתוך הלחיצה כדי שהאייפון יפתח את המקלדת. */
+function qtyFlow(r){
+  const q=$('#q');
+  const ov=document.createElement('div');ov.className='qov';
+  ov.innerHTML=`<div class="qbox" role="dialog" aria-label="כמות">
+    <div class="qhead"><div><small>כמות</small><b>${esc(r.it.name)}</b></div><button class="iconbtn" type="button" data-x aria-label="סגור">✕</button></div>
+    <div class="qdigits"><div class="qd"></div><div class="qd"></div>
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="כמות"></div>
+    <div class="qhint">ספרה שנייה מאשרת אוטומטית</div>
+    <button class="qok" type="button">אשר</button></div>`;
+  document.body.appendChild(ov);
+  const inp=ov.querySelector('input'),ds=ov.querySelectorAll('.qd'),ok=ov.querySelector('.qok');
+  let done=false;
+  const draw=()=>{const v=inp.value;ds.forEach((d,i)=>{d.textContent=v[i]||'_';d.classList.toggle('empty',!v[i]);d.classList.toggle('cur',i===Math.min(v.length,1));});
+    ok.textContent=v?`אשר · ${+v}`:'אשר';};
+  const close=()=>{done=true;ov.remove();};
+  const confirm=()=>{if(done)return;const n=parseInt(inp.value,10);close();
+    addToList(r.it.id,n>0?String(n):'');q.value='';q.focus();renderSugg();};
+  const cancel=()=>{if(done)return;close();q.focus();renderSugg();};
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,2);draw();if(inp.value.length===2)confirm();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirm();}else if(e.key==='Escape')cancel();});
+  ok.addEventListener('pointerdown',e=>e.preventDefault());
+  ok.addEventListener('click',confirm);
+  ov.querySelector('[data-x]').addEventListener('click',cancel);
+  ov.addEventListener('click',e=>{if(e.target===ov)cancel();});
+  draw();inp.focus();
+}
 async function newItemFlow(raw){
   const {name,note}=parseEntry(raw);if(!name)return;
   const def=state.sections.some(s=>s.id===state.lastSid)?state.lastSid:(state.sections[0]&&state.sections[0].id);
@@ -741,7 +786,11 @@ function bind(){
   });
   // שומר את המקלדת פתוחה בלחיצה על הצעה
   ['pointerdown','mousedown'].forEach(ev=>sg.addEventListener(ev,e=>e.preventDefault()));
-  sg.addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;if(b.dataset.new)newItemFlow(q.value);else pickSugg(suggRes[+b.dataset.i]);});
+  sg.addEventListener('click',e=>{
+    const qb=e.target.closest('.sg-qty');if(qb){const r=suggRes[+qb.dataset.qi];if(r)qtyFlow(r);return;}
+    const mb=e.target.closest('.sg-main');if(mb){const r=suggRes[+mb.dataset.i];if(r)pickSugg(r);return;}
+    const nb=e.target.closest('.sg.new');if(nb)newItemFlow(q.value);
+  });
   $('#list').addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a){if(a.dataset.act==='togdone'){state.collapsed.__done=!state.collapsed.__done;commit();}else if(a.dataset.act==='cleardone')clearDone();return;}
