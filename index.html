@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="הסופר שלי">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>הסופר שלי</title>
+<style>
+:root{--bg:#f4f6f4;--card:#fff;--fg:#1c2421;--mut:#6b7671;--line:#e4e8e5;--acc:#1f7a4d;--acc2:#e6f2eb;--danger:#c0392b;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){:root{--bg:#111513;--card:#1a201d;--fg:#e8ece9;--mut:#93a09a;--line:#29312d;--acc:#3fb37a;--acc2:#1d3328;--danger:#ff6b5b;--sh:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.is-dragging{touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 8px}
+.hrow{display:flex;align-items:center;gap:8px;min-height:40px}
+.hrow h1{font-size:21px;margin:0;flex:1}
+.count{color:var(--mut);font-size:14px}
+.iconbtn{border:0;background:transparent;color:var(--fg);font-size:22px;width:40px;height:40px;border-radius:10px}
+.adder{position:relative;margin-top:6px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
+#q,#dbq{width:100%;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);outline:none;-webkit-appearance:none}
+#q:focus,#dbq:focus{border-color:var(--acc)}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);overflow:hidden;z-index:30;max-height:60vh;overflow-y:auto}
+.sg{display:flex;width:100%;align-items:center;gap:8px;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font-size:17px;text-align:right}
+.sg:first-child{border-top:0}
+.sg:first-child:not(.new){background:var(--acc2)}
+.sg em{font-style:normal;font-size:12px;color:var(--acc)}
+.sg small{color:var(--mut);margin-inline-start:auto;font-size:12px;text-align:left}
+.sg.new{color:var(--acc);font-weight:600}
+.tab{display:none;padding:0 12px 24px}.tab.active{display:block}
+.grp{margin-top:14px}
+.grp-h{font-size:13px;font-weight:700;color:var(--mut);padding:0 6px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 6px;margin-inline-end:4px}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 4px 4px 4px;padding-inline-start:14px;border-top:1px solid var(--line);cursor:pointer;user-select:none;-webkit-user-select:none}
+.card>.row:first-child{border-top:0}
+.cb{width:24px;height:24px;border:2px solid var(--mut);border-radius:50%;flex:none;display:grid;place-items:center}
+.done .cb{background:var(--acc);border-color:var(--acc)}
+.done .cb::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.nm{flex:1;font-size:17px;word-break:break-word}
+.note{display:inline-block;margin-inline-start:8px;font-size:13px;background:var(--acc2);color:var(--acc);border-radius:8px;padding:1px 8px;font-weight:600;text-decoration:none}
+.done .nm{text-decoration:line-through;color:var(--mut)}
+.row.done{opacity:.55}
+.more{border:0;background:none;color:var(--mut);font-size:20px;width:42px;height:42px;border-radius:10px;flex:none}
+.sub{font-size:12px;color:var(--mut);padding:6px 14px;border-top:1px dashed var(--line);background:var(--bg)}
+.flash{animation:fl 1.2s}
+@keyframes fl{from{background:var(--acc2)}to{background:transparent}}
+.linkbtn{border:0;background:none;color:var(--mut);font-weight:700;font-size:13px;padding:4px 2px}
+.linkbtn.r{margin-inline-start:auto;color:var(--acc)}
+.empty{color:var(--mut);text-align:center;padding:48px 20px;line-height:1.7}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:40}
+nav.tabs button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+nav.tabs .i{font-size:22px;line-height:1.2}
+nav.tabs button.on{color:var(--acc);font-weight:700}
+nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 20px);width:9px;height:9px;background:var(--danger);border-radius:50%}
+.dbtools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.dbtools #dbq{flex:1 1 100%}
+.hint{color:var(--mut);font-size:12.5px;margin:6px 4px 10px}
+.btn{border:0;border-radius:10px;padding:9px 12px;background:var(--acc2);color:var(--acc);font-weight:600;font-size:14px}
+.btn.primary{background:var(--acc);color:#fff}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.wide{display:block;width:100%;padding:13px;font-size:16px;margin-top:8px}
+.sec{background:var(--card);border-radius:14px;box-shadow:var(--sh);margin-bottom:10px;overflow:hidden}
+.sec-h{display:flex;align-items:center;gap:2px;padding:2px 2px}
+.drag{width:38px;height:44px;display:grid;place-items:center;color:var(--mut);font-size:18px;touch-action:none;cursor:grab;flex:none;user-select:none;-webkit-user-select:none}
+.sec-t{flex:1;border:0;background:none;color:var(--fg);font-size:16px;font-weight:700;text-align:right;padding:8px 2px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.cnt{font-weight:400;color:var(--mut);font-size:13px}
+.mir{font-weight:400;font-size:12px;color:var(--mut);flex-basis:100%}
+.chev{color:var(--mut);font-size:12px;width:16px;display:inline-block}
+.sec.col .sec-b,#db.sorting .sec-b{display:none}
+.it{display:flex;align-items:center;gap:2px;border-top:1px solid var(--line);min-height:46px;padding-inline-end:2px;background:var(--card)}
+.it-n{flex:1;padding:11px 2px;cursor:pointer}
+.inl{font-size:11px;color:var(--acc);background:var(--acc2);border-radius:6px;padding:1px 6px;margin-inline-start:6px}
+.addit{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.addit input{flex:1;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.emptysec{color:var(--mut);font-size:13px;padding:10px 14px;border-top:1px solid var(--line)}
+.dragging{position:relative;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:.96}
+.bcard{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:14px;margin-top:12px}
+.bcard h3{margin:0 0 8px;font-size:16px}
+.bcard p{margin:6px 0;color:var(--mut);font-size:14px}
+.bcard p b{color:var(--fg)}
+.ok{color:var(--acc)!important}.warn{color:var(--danger)!important}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);color:var(--fg);border-radius:16px;width:100%;max-width:440px;max-height:88vh;overflow:auto;padding:18px;margin:0}
+.mbox h3{margin:0 0 10px;font-size:18px}
+.mbody p{margin:6px 0;color:var(--mut)}
+.mbody label{display:block;font-size:13px;color:var(--mut);margin:12px 0 0}
+.mbody input:not([type=checkbox]):not([type=radio]),.mbody select,.mbody textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.mbody label.chk{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:15px;margin:0;padding:9px 2px;border-bottom:1px solid var(--line)}
+.mbody label.chk input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
+.mlist{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-top:4px}
+.mbtns{display:flex;gap:8px;margin-top:18px}
+.mbtns button{flex:1;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;background:var(--bg);color:var(--fg)}
+.mbtns button.primary{background:var(--acc);color:#fff}
+.mbtns button.primary.danger{background:var(--danger)}
+.sheet-ov{align-items:flex-end;padding:0}
+.sheet{background:var(--card);width:100%;max-width:540px;border-radius:16px 16px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto}
+.sheet .sh-t{text-align:center;color:var(--mut);font-size:13px;padding:10px 8px 8px}
+.sheet button{display:block;width:100%;text-align:right;border:0;background:none;color:var(--fg);font-size:17px;padding:14px;border-top:1px solid var(--line)}
+.sheet button:disabled{color:var(--mut);opacity:.5}
+.sheet button.danger{color:var(--danger)}
+.sheet button.cancel{text-align:center;font-weight:600;margin-top:8px;border-radius:12px;background:var(--bg);border:0}
+#toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:#222;color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:200;max-width:92vw;font-size:15px}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:none;border:0;color:#7ee2a8;font-weight:700;font-size:15px;padding:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow"><h1 id="title">רשימת קניות</h1><span id="count" class="count"></span><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
+  <div class="adder" id="adder">
+    <input id="q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" placeholder="מה צריך? (אפשר עם כמות: גזר 6)">
+    <div id="sugg" hidden></div>
+  </div>
+</header>
+<main>
+  <section id="tab-list" class="tab active"><div id="list"></div></section>
+  <section id="tab-db" class="tab">
+    <div class="dbtools">
+      <input id="dbq" type="search" placeholder="🔍 חיפוש במאגר" autocomplete="off">
+      <button class="btn" id="addSec" type="button">＋ מחלקה חדשה</button>
+      <button class="btn" id="mergeBtn" type="button">🔀 מיזוג מחלקות</button>
+      <button class="btn" id="colAll" type="button">כווץ הכל</button>
+    </div>
+    <p class="hint">גוררים את ⠿ כדי לשנות סדר (מחלקות וגם פריטים בתוך מחלקה). לוחצים על פריט או על ⋯ בשביל עוד אפשרויות: העברה בין מחלקות, שינוי שם, מחיקה, מיזוג.</p>
+    <div id="db"></div>
+  </section>
+  <section id="tab-backup" class="tab"><div id="backup"></div></section>
+</main>
+<nav class="tabs">
+  <button type="button" data-tab="list" class="on"><span class="i">🛒</span>רשימה</button>
+  <button type="button" data-tab="db"><span class="i">🗂️</span>מאגר</button>
+  <button type="button" data-tab="backup"><span class="i">💾</span>גיבוי</button>
+</nav>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+<input type="file" id="listIn" accept="application/json,.json,text/plain" hidden>
+<script>
+'use strict';
+/* ---------- נתונים התחלתיים ---------- */
+const SEED=[
+ {name:'⚠️ לשיבוץ (לא הופיעו ברשימה המעודכנת)',type:'',items:['קמח מנופה','סוכר','פירורי לחם','ביצים','גרנולה פנינה רוזנבלום חלווה ושוקולד']},
+ {name:'🥬 ירקות ופירות',type:'',items:['פטרוזיליה','כוסברה','בזיליקום','עגבניות','מלפפונים','גמבה אדומה','פלפל חריף ירוק','קישוא','חציל','גזר','כרוב','בצל לבן','בצל סגול','שום','תפוח אדמה','בננות','תפוזים','ענבים']},
+ {name:'🥤 שתייה',type:'',items:['ספרייט זירו','ספרייט רגיל','מים בטעמים אבטיח','איילנד גויאבה','מיץ פירות','מיץ שזיפים','מיץ חמוציות','קולה','מיץ ענבים','פאנטה']},
+ {name:'לחמים',type:'מחלקה',items:['לחם אמריקאי','לחם שיפון','בגט','לחם אחיד']},
+ {key:'spices',name:'תבלינים',type:'מחלקה',items:['פפריקה מתוקה','אבקת שום','פלפל שחור','כוסברה טחונה','תבלין שווארמה','תבלין פרגיות','עלי דפנה','קינמון']},
+ {name:'תבלינים במשקל + זיתים + אלכוהול שאינו יין',type:'',mirror:'spices',items:['בירה','אקסל','בריזר','קוקטיילים','זיתי קלמטה','זיתים אחרים במשקל']},
+ {name:'🥫 שימורים ורטבים',type:'',items:['רסק עגבניות','פולפה עגבניות','עגבניות מרוסקות','טונה','דגים בשימורים (סרדין, מקרל)']},
+ {name:'קפה ומוצרי שוקולד',type:'טור',items:['עד חצות','טורטינה','פתי בר','קפה שחור','קפסולות קפה','קפסולות שוקולטה']},
+ {name:'🍝 פסטה, אורז וקטניות',type:'',items:['פסטות','דפי לזניה','אורז','עדשים','חומוס (גרגירים)']},
+ {name:'רטבים ושמנים',type:'אזור',items:['רוטב פיצה בקבוק','מיץ לימון','שמן זית','שמן סויה']},
+ {name:'מרקים',type:'מחלקה',items:['אבקת מרק ביחידות','שקדי מרק','קרוטונים']},
+ {name:'מקפיאים פרונט',type:'אזור',items:[]},
+ {name:'ממרחים ומוצרי אפייה',type:'טור',items:[]},
+ {name:'אפייה ושוקולד',type:'מחלקה',items:['שוקולד מריר טבליות','שוקולד חלב טבליות','קינדר בואנו','קינדר דליס']},
+ {name:'מוצרי אפייה ואביזרי עזר למטבח',type:'אזור',items:['נייר אפייה','נייר אלומיניום','תמצית וניל','קורנפלור','קקאו']},
+ {name:'🥩 בשר ועוף',type:'',items:['חזה עוף','פרגיות','סטייקים','בשר טחון','אסאדו','כנפיים','שומן בקר']},
+ {name:'🐟 דגים',type:'',items:['סלמון','מושט']},
+ {name:'🧀 מוצרי חלב',type:'',items:['גבינה צהובה','גבינות ללזניה','שמנת 9%','חלב מועשר','יוגורט יווני קטן']},
+ {name:'🥡 חד־פעמי ואריזה',type:'',items:['כוסות קרטון','כוסות חד"פ','קשיות']},
+ {name:'🧺 ניקיון וכביסה',type:'',items:['אבקת כביסה צבעונית','אבקת כביסה לבנה']},
+ {name:'🪥 היגיינה',type:'',items:['משחת שיניים','שמפו','מגבונים']},
+ {name:'🕎 עונתי / חגים',type:'',items:['נרות חנוכה']},
+ {name:'🧊 גלידות',type:'',items:['גלידה']}
+];
+const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
+const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
+
+/* ---------- עזרים ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const norm=s=>String(s||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/["'״׳`\-–־.,()]/g,' ').replace(/\s+/g,' ').trim();
+const secText=s=>(s.type?s.type+' ':'')+s.name;
+const secLabel=s=>(s.type?`<span class="badge">${esc(s.type)}</span>`:'')+esc(s.name);
+const moveIdx=(a,f,t)=>a.splice(t,0,a.splice(f,1)[0]);
+function fmtDate(t){if(!t)return '';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function parseEntry(raw){
+  let t=String(raw||'').trim(),note='',m;
+  if((m=t.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/))){note=m[1];t=m[2];}
+  else if((m=t.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)$/))){t=m[1];note=m[2];}
+  return {name:t.trim(),note};
+}
+
+/* ---------- אחסון: IndexedDB + localStorage ---------- */
+let idbConn=null;
+function idb(){
+  if(idbConn) return Promise.resolve(idbConn);
+  return new Promise((res,rej)=>{
+    if(!('indexedDB' in window)) return rej(new Error('no idb'));
+    const r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>{idbConn=r.result;res(idbConn);};
+    r.onerror=()=>rej(r.error);
+  });
+}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+function buildSeed(){
+  const keys={};
+  const sections=SEED.map(s=>{const id=uid();if(s.key)keys[s.key]=id;return {id,name:s.name,type:s.type||'',mirrorOf:s.mirror||null,items:s.items.map(n=>({id:uid(),name:n,uses:0}))};});
+  sections.forEach(s=>{if(s.mirrorOf)s.mirrorOf=keys[s.mirrorOf]||null;});
+  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,sections,list:[],collapsed:{}};
+}
+async function load(){
+  let a=null,b=null;
+  try{const s=await idbGet(IDB_KEY);if(s)a=JSON.parse(s);}catch(e){}
+  try{const s=localStorage.getItem(LS_KEY);if(s)b=JSON.parse(s);}catch(e){}
+  let st=(a&&b)?((a.savedAt||0)>=(b.savedAt||0)?a:b):(a||b);
+  if(!st||!Array.isArray(st.sections)) st=buildSeed();
+  return st;
+}
+let idbTimer=null;
+function save(){
+  state.savedAt=Date.now();
+  const json=JSON.stringify(state);
+  try{localStorage.setItem(LS_KEY,json);}catch(e){}
+  clearTimeout(idbTimer);
+  idbTimer=setTimeout(()=>idbSet(IDB_KEY,json).catch(()=>{}),250);
+}
+function flush(){clearTimeout(idbTimer);idbSet(IDB_KEY,JSON.stringify(state)).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
+window.addEventListener('pagehide',flush);
+
+function sanitizeSections(arr){
+  return (arr||[]).filter(s=>s&&typeof s==='object').map(s=>({
+    id:String(s.id||uid()),name:String(s.name||'ללא שם'),type:TYPES.includes(s.type)?s.type:(s.type?String(s.type):''),
+    mirrorOf:s.mirrorOf||null,
+    items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0})).filter(it=>it.name)
+  }));
+}
+function sanitizeList(arr){
+  return (arr||[]).filter(e=>e&&typeof e==='object').map(e=>({
+    id:String(e.id||uid()),pid:e.pid||null,name:String(e.name||''),sid:e.sid||null,note:String(e.note||''),
+    checked:!!e.checked,addedAt:+e.addedAt||Date.now(),checkedAt:+e.checkedAt||0
+  }));
+}
+function normalize(){
+  state.sections=sanitizeSections(state.sections);
+  state.list=sanitizeList(state.list);
+  state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
+  const I=index();
+  const byName=new Map();I.items.forEach((loc,pid)=>{const k=norm(loc.it.name);if(!byName.has(k))byName.set(k,pid);});
+  state.sections.forEach(s=>{if(s.mirrorOf&&(!I.secs.has(s.mirrorOf)||s.mirrorOf===s.id))s.mirrorOf=null;});
+  state.list.forEach(e=>{
+    // פריט שלא נמצא לפי מזהה (למשל אחרי שחזור רשימה בלבד) — מחפשים לפי שם
+    if((e.pid&&!I.items.has(e.pid))||(!e.pid&&!I.secs.has(e.sid))){const p=byName.get(norm(e.name));e.pid=p||null;}
+    if(e.pid){e.name=I.items.get(e.pid).it.name;}
+    if(!e.pid&&!e.name)e.name='(פריט)';
+  });
+}
+function index(){
+  const items=new Map(),secs=new Map();
+  state.sections.forEach((s,si)=>{secs.set(s.id,{s,si});s.items.forEach((it,ii)=>items.set(it.id,{s,si,it,ii}));});
+  return {items,secs};
+}
+
+/* ---------- רכיבי ממשק: חלון, תפריט, הודעה ---------- */
+function modal({title,html='',buttons,init}){
+  buttons=buttons||[{label:'ביטול',value:null},{label:'אישור',value:true,primary:true}];
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='ov';
+    ov.innerHTML=`<form class="mbox" novalidate><h3>${esc(title)}</h3><div class="mbody">${html}</div><div class="mbtns">${buttons.map((b,i)=>`<button type="${b.primary?'submit':'button'}" data-i="${i}" class="${b.primary?'primary':''} ${b.danger?'danger':''}">${esc(b.label)}</button>`).join('')}</div></form>`;
+    document.body.appendChild(ov);
+    const form=ov.querySelector('form');let done=false;
+    const close=v=>{if(done)return;done=true;document.removeEventListener('keydown',onKey);ov.remove();resolve(v);};
+    const run=b=>{const v=typeof b.value==='function'?b.value(form):b.value;if(v!==undefined)close(v);};
+    const onKey=e=>{if(e.key==='Escape')close(null);};
+    document.addEventListener('keydown',onKey);
+    ov.addEventListener('click',e=>{if(e.target===ov)return close(null);const btn=e.target.closest('button[data-i]');if(!btn||btn.type==='submit')return;run(buttons[btn.dataset.i]);});
+    form.addEventListener('submit',e=>{e.preventDefault();const b=buttons.find(x=>x.primary);if(b)run(b);});
+    if(init)init(form,close);
+    const f=form.querySelector('input:not([type=checkbox]):not([type=radio]),textarea');
+    if(f){f.focus();if(f.select&&f.value)f.select();}
+  });
+}
+function sheet(title,actions){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='ov sheet-ov';
+    ov.innerHTML=`<div class="sheet"><div class="sh-t">${esc(title)}</div>${actions.map((a,i)=>`<button type="button" data-i="${i}" class="${a.danger?'danger':''}" ${a.disabled?'disabled':''}>${esc(a.label)}</button>`).join('')}<button type="button" class="cancel" data-i="-1">ביטול</button></div>`;
+    document.body.appendChild(ov);
+    const close=v=>{document.removeEventListener('keydown',onKey);ov.remove();resolve(v);};
+    const onKey=e=>{if(e.key==='Escape')close(null);};
+    document.addEventListener('keydown',onKey);
+    ov.addEventListener('click',e=>{if(e.target===ov)return close(null);const b=e.target.closest('button[data-i]');if(!b||b.disabled)return;const a=actions[+b.dataset.i];close(a?a.value:null);});
+  });
+}
+const ask=(title,value='',{ph='',allowEmpty=false,label=''}={})=>modal({title,
+  html:`${label?`<p>${esc(label)}</p>`:''}<input name="v" value="${esc(value)}" placeholder="${esc(ph)}" autocomplete="off">`,
+  buttons:[{label:'ביטול',value:null},{label:'שמור',primary:true,value:f=>{const v=f.v.value.trim();return v||allowEmpty?v:undefined;}}]});
+const confirmBox=(title,text,ok='אישור',danger=false)=>modal({title,html:`<p>${esc(text)}</p>`,buttons:[{label:'ביטול',value:null},{label:ok,value:true,primary:true,danger}]});
+const pickSection=(title,excludeId)=>sheet(title,state.sections.filter(s=>s.id!==excludeId).map(s=>({label:secText(s),value:s.id})));
+function secSelect(name,selected,exclude=[],extra=[]){
+  const opts=extra.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')+
+    state.sections.filter(s=>!exclude.includes(s.id)).map(s=>`<option value="${s.id}" ${s.id===selected?'selected':''}>${esc(secText(s))}</option>`).join('');
+  return `<select name="${name}">${opts}</select>`;
+}
+const typeSelect=(name,sel='')=>`<select name="${name}">${TYPES.map(t=>`<option value="${t}" ${t===sel?'selected':''}>${t||'ללא סוג'}</option>`).join('')}</select>`;
+let toastT=null;
+function toast(msg,undo){
+  const t=$('#toast');
+  t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button">בטל</button>':''}`;
+  if(undo)t.querySelector('button').onclick=()=>{undo();t.classList.remove('show');};
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),undo?5500:2400);
+}
+const undoTo=snap=>()=>{state=snap;save();renderAll();toast('בוטל');};
+
+/* ---------- מצב ---------- */
+let state=null,tab='list',flashId=null,suggRes=[],persisted=null;
+function commit(){save();renderAll();}
+function renderAll(){renderList();renderDB();renderBackup();renderNav();}
+
+/* ---------- חיפוש והשלמה אוטומטית ---------- */
+function search(raw){
+  const {name}=parseEntry(raw);const nq=norm(name);if(!nq)return [];
+  const words=nq.split(' '),nqs=nq.replace(/ /g,'');const res=[];
+  for(const s of state.sections)for(const it of s.items){
+    const n=norm(it.name),ns=n.replace(/ /g,'');
+    if(!(words.every(w=>n.includes(w))||ns.includes(nqs)))continue;
+    const score=n===nq?0:n.startsWith(nq)?1:n.split(' ').some(x=>x.startsWith(words[0]))?2:3;
+    res.push({it,s,score});
+  }
+  res.sort((a,b)=>a.score-b.score||(b.it.uses||0)-(a.it.uses||0)||a.it.name.length-b.it.name.length);
+  return res.slice(0,8);
+}
+function renderSugg(){
+  const q=$('#q'),box=$('#sugg');
+  if(!q.value.trim()||document.activeElement!==q){box.hidden=true;box.innerHTML='';suggRes=[];return;}
+  const {name,note}=parseEntry(q.value);
+  suggRes=search(q.value);
+  const inList=new Map(state.list.filter(e=>e.pid).map(e=>[e.pid,e]));
+  let h=suggRes.map((r,i)=>{const e=inList.get(r.it.id);const tag=e?(e.checked?'<em>מסומן · יחזור</em>':'<em>✓ ברשימה</em>'):'';
+    return `<button class="sg" data-i="${i}" type="button"><span>${esc(r.it.name)}</span>${tag}<small>${esc(secText(r.s))}</small></button>`;}).join('');
+  if(name&&!suggRes.some(r=>norm(r.it.name)===norm(name)))
+    h+=`<button class="sg new" data-new="1" type="button">＋ הוסף “${esc(name)}”${note?` (${esc(note)})`:''} כפריט חדש</button>`;
+  box.innerHTML=h;box.hidden=!h;
+}
+function addToList(pid,note=''){
+  const I=index(),loc=I.items.get(pid);if(!loc)return;
+  loc.it.uses=(loc.it.uses||0)+1;
+  let e=state.list.find(x=>x.pid===pid);
+  if(e){
+    if(e.checked){e.checked=false;e.checkedAt=0;toast(`“${loc.it.name}” חזר לרשימה`);}
+    else toast(`“${loc.it.name}” כבר ברשימה`);
+    if(note)e.note=note;
+  }else{
+    e={id:uid(),pid,name:loc.it.name,sid:null,note,checked:false,addedAt:Date.now(),checkedAt:0};
+    state.list.push(e);
+  }
+  flashId=e.id;commit();
+}
+function pickSugg(r){const {note}=parseEntry($('#q').value);addToList(r.it.id,note);const q=$('#q');q.value='';q.focus();renderSugg();}
+async function newItemFlow(raw){
+  const {name,note}=parseEntry(raw);if(!name)return;
+  const def=state.sections.some(s=>s.id===state.lastSid)?state.lastSid:(state.sections[0]&&state.sections[0].id);
+  const r=await modal({title:'פריט חדש',
+    html:`<label>שם<input name="n" value="${esc(name)}" autocomplete="off"></label><label>כמות / הערה<input name="note" value="${esc(note)}" autocomplete="off"></label><label>מחלקה${secSelect('sid',def)}</label><label class="chk" style="border:0;margin-top:8px"><input type="checkbox" name="save" checked> לשמור במאגר (יופיע בהשלמה בפעם הבאה)</label>`,
+    buttons:[{label:'ביטול',value:null},{label:'הוסף לרשימה',primary:true,value:f=>{const n=f.n.value.trim();if(!n)return;return {n,note:f.note.value.trim(),sid:f.sid?f.sid.value:null,save:f.save.checked};}}]});
+  const q=$('#q');
+  if(!r){q.focus();return;}
+  state.lastSid=r.sid;
+  const s=state.sections.find(x=>x.id===r.sid);
+  if(r.save&&s){const it={id:uid(),name:r.n,uses:0};s.items.push(it);addToList(it.id,r.note);}
+  else{const e={id:uid(),pid:null,name:r.n,sid:r.sid||null,note:r.note,checked:false,addedAt:Date.now(),checkedAt:0};state.list.push(e);flashId=e.id;commit();}
+  q.value='';q.focus();renderSugg();
+}
+
+/* ---------- טאב רשימה ---------- */
+function listRows(){
+  const I=index();
+  return state.list.map(e=>{const loc=e.pid?I.items.get(e.pid):null;
+    return {e,name:loc?loc.it.name:e.name,sid:loc?loc.s.id:e.sid,ord:loc?loc.ii:1e6+(e.addedAt||0)};});
+}
+function renderList(){
+  const I=index(),rows=listRows(),by=new Map();
+  rows.forEach(r=>{const k=I.secs.has(r.sid)?r.sid:'__none';if(!by.has(k))by.set(k,[]);by.get(k).push(r);});
+  const sortf=(a,b)=>a.ord-b.ord;
+  const rowH=(r,mir)=>`<div class="row${r.e.checked?' done':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;
+  let h='';
+  const none=(by.get('__none')||[]).filter(r=>!r.e.checked).sort(sortf);
+  if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה</div><div class="card">${none.map(r=>rowH(r)).join('')}</div></div>`;
+  for(const s of state.sections){
+    const own=(by.get(s.id)||[]).filter(r=>!r.e.checked).sort(sortf);
+    const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
+    const mir=ms?(by.get(s.mirrorOf)||[]).slice().sort(sortf):[];
+    if(!own.length&&!mir.length)continue;
+    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
+  }
+  const done=rows.filter(r=>r.e.checked).sort((a,b)=>b.e.checkedAt-a.e.checkedAt);
+  if(done.length){const col=!!state.collapsed.__done;
+    h+=`<div class="grp"><div class="grp-h"><button class="linkbtn" type="button" data-act="togdone">${col?'◂':'▾'} מסומנים (${done.length})</button><button class="linkbtn r" type="button" data-act="cleardone">נקה מסומנים</button></div>${col?'':`<div class="card">${done.map(r=>rowH(r)).join('')}</div>`}</div>`;}
+  const left=rows.filter(r=>!r.e.checked).length;
+  if(!rows.length)h=`<div class="empty">הרשימה ריקה.<br>מתחילים להקליד למעלה, וההצעות מגיעות מהמאגר.</div>`;
+  else if(!left)h=`<div class="empty">🎉 הכל נקנה</div>`+h;
+  $('#list').innerHTML=h;flashId=null;
+  $('#count').textContent=tab==='list'&&left?`${left} נותרו`:'';
+}
+function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;e.checked=!e.checked;e.checkedAt=e.checked?Date.now():0;commit();}
+function clearDone(){const n=state.list.filter(e=>e.checked).length;if(!n)return;const snap=clone(state);state.list=state.list.filter(e=>!e.checked);commit();toast(`נוקו ${n} פריטים מסומנים`,undoTo(snap));}
+async function rowMenu(eid){
+  const e=state.list.find(x=>x.id===eid);if(!e)return;
+  const I=index(),loc=e.pid&&I.items.get(e.pid),name=loc?loc.it.name:e.name;
+  const v=await sheet(name+(loc?' · '+secText(loc.s):''),[
+    {label:'✏️ כמות / הערה',value:'note'},
+    {label:'↔️ '+(loc?'העבר למחלקה אחרת (מתעדכן גם במאגר)':'שבץ במחלקה (יישמר במאגר)'),value:'move'},
+    {label:'📝 שינוי שם'+(loc?' (גם במאגר)':''),value:'rename'},
+    {label:e.checked?'↩️ החזר לרשימה':'✔️ סמן כנקנה',value:'toggle'},
+    {label:'🗑️ הסר מהרשימה',value:'del',danger:true}]);
+  if(v==='note'){const n=await ask('כמות / הערה · '+name,e.note,{allowEmpty:true,ph:'למשל 6 או “גדול”'});if(n!==null){e.note=n;commit();}}
+  else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${name}”?`,loc?loc.s.id:e.sid);if(!sid)return;const snap=clone(state);
+    if(loc)moveProduct(e.pid,sid);
+    else{const ex=findDup(name);if(ex){moveProduct(ex.it.id,sid);e.pid=ex.it.id;}else{const it={id:uid(),name,uses:1};state.sections.find(s=>s.id===sid).items.push(it);e.pid=it.id;}e.sid=null;}
+    commit();toast(`הועבר ל${secText(state.sections.find(s=>s.id===sid))}`,undoTo(snap));}
+  else if(v==='rename'){const n=await ask('שינוי שם',name);if(n){if(loc)loc.it.name=n;e.name=n;commit();}}
+  else if(v==='toggle')toggle(eid);
+  else if(v==='del'){const snap=clone(state);state.list=state.list.filter(x=>x!==e);commit();toast(`“${name}” הוסר`,undoTo(snap));}
+}
+async function listMenu(){
+  const v=await sheet('רשימה',[
+    {label:'📥 טען רשימת קניות מקובץ JSON',value:'load'},
+    {label:'📤 שתף / העתק את הרשימה כטקסט',value:'share'},
+    {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
+    {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
+  if(v==='load')$('#listIn').click();
+  else if(v==='share')shareList();
+  else if(v==='clear')clearDone();
+  else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
+}
+function listText(){
+  const I=index(),rows=listRows().filter(r=>!r.e.checked);const out=[];
+  const fmt=r=>'• '+r.name+(r.e.note?' '+r.e.note:'');
+  const none=rows.filter(r=>!I.secs.has(r.sid));if(none.length)out.push('ללא מחלקה',...none.map(fmt),'');
+  for(const s of state.sections){const own=rows.filter(r=>r.sid===s.id).sort((a,b)=>a.ord-b.ord);if(own.length)out.push(secText(s),...own.map(fmt),'');}
+  return out.join('\n').trim();
+}
+async function shareList(){
+  const t=listText();if(!t)return toast('אין פריטים פתוחים ברשימה');
+  if(navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(t);toast('הרשימה הועתקה');}
+  catch(e){modal({title:'הרשימה כטקסט',html:`<textarea rows="12" readonly>${esc(t)}</textarea>`,buttons:[{label:'סגור',value:true,primary:true}]});}
+}
+
+/* ---------- טאב מאגר ---------- */
+function moveProduct(pid,tsid,atStart=false){
+  const I=index(),loc=I.items.get(pid),t=state.sections.find(s=>s.id===tsid);if(!loc||!t||loc.s===t)return;
+  loc.s.items.splice(loc.ii,1);atStart?t.items.unshift(loc.it):t.items.push(loc.it);
+}
+function deleteProduct(pid){
+  const I=index(),loc=I.items.get(pid);if(!loc)return;
+  loc.s.items.splice(loc.ii,1);
+  state.list.forEach(e=>{if(e.pid===pid){e.pid=null;e.name=loc.it.name;e.sid=loc.s.id;}});
+}
+function itHtml(it,inList){
+  return `<div class="it" data-pid="${it.id}"><span class="drag" data-drag="it" aria-label="גרירה">⠿</span><span class="it-n">${esc(it.name)}${inList?'<span class="inl">ברשימה</span>':''}</span><button class="more" data-act="itmenu" type="button" aria-label="אפשרויות">⋯</button></div>`;
+}
+function renderDB(){
+  const f=norm($('#dbq').value),I=index();
+  const inList=new Set(state.list.filter(e=>e.pid&&!e.checked).map(e=>e.pid));
+  const allCol=state.sections.length&&state.sections.every(s=>state.collapsed[s.id]);
+  $('#colAll').textContent=allCol?'פתח הכל':'כווץ הכל';
+  const h=state.sections.map(s=>{
+    const items=f?s.items.filter(it=>norm(it.name).includes(f)):s.items;
+    if(f&&!items.length&&!norm(s.name).includes(f))return '';
+    const col=!f&&state.collapsed[s.id];
+    const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
+    return `<div class="sec${col?' col':''}" data-sid="${s.id}">
+      <div class="sec-h"><span class="drag" data-drag="sec" aria-label="גרירה">⠿</span>
+        <button class="sec-t" data-act="toggle" type="button"><span class="chev">${col?'◂':'▾'}</span>${secLabel(s)} <span class="cnt">(${s.items.length})</span>${ms?`<span class="mir">🔗 מציג ברשימה גם פריטים מ${esc(secText(ms.s))}</span>`:''}</button>
+        <button class="more" data-act="secmenu" type="button" aria-label="אפשרויות מחלקה">⋯</button></div>
+      <div class="sec-b"><div class="items">${items.map(it=>itHtml(it,inList.has(it.id))).join('')}</div>${!s.items.length?'<div class="emptysec">אין עדיין פריטים במחלקה</div>':''}
+        <form class="addit" data-sid="${s.id}"><input name="n" placeholder="＋ פריט חדש ב${esc(s.name)}" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">הוסף</button></form></div>
+    </div>`;}).join('');
+  $('#db').innerHTML=h||'<div class="empty">לא נמצא</div>';
+}
+function findDup(name,exceptPid){const n=norm(name),I=index();for(const [pid,loc] of I.items)if(pid!==exceptPid&&norm(loc.it.name)===n)return loc;return null;}
+async function addItemToSection(sid,raw,input){
+  const name=String(raw||'').trim();if(!name)return;
+  const s=state.sections.find(x=>x.id===sid);if(!s)return;
+  const dup=findDup(name);
+  if(dup){
+    if(dup.s===s){toast(`“${dup.it.name}” כבר קיים כאן`);input.value='';return;}
+    if(await confirmBox('הפריט כבר קיים',`“${dup.it.name}” נמצא ב${secText(dup.s)}. להעביר אותו לכאן?`,'העבר')){moveProduct(dup.it.id,sid);commit();toast('הועבר');}
+    return;
+  }
+  const it={id:uid(),name,uses:0};s.items.push(it);
+  save();renderList();renderBackup();renderNav();
+  // הוספה בלי רינדור מלא כדי שהמקלדת תישאר פתוחה
+  const sec=input.closest('.sec');sec.querySelector('.items').insertAdjacentHTML('beforeend',itHtml(it,false));
+  const em=sec.querySelector('.emptysec');if(em)em.remove();
+  sec.querySelector('.cnt').textContent=`(${s.items.length})`;
+  input.value='';input.focus();
+}
+async function itMenu(pid){
+  const I=index(),loc=I.items.get(pid);if(!loc)return;
+  const inList=state.list.find(e=>e.pid===pid&&!e.checked);
+  const v=await sheet(loc.it.name+' · '+secText(loc.s),[
+    {label:inList?'✓ כבר ברשימה':'🛒 הוסף לרשימה',value:'list',disabled:!!inList},
+    {label:'📝 שינוי שם',value:'rename'},
+    {label:'↔️ העבר למחלקה אחרת',value:'move'},
+    {label:'⤒ לראש המחלקה',value:'top',disabled:loc.ii===0},
+    {label:'⤓ לסוף המחלקה',value:'bottom',disabled:loc.ii===loc.s.items.length-1},
+    {label:'🗑️ מחק מהמאגר',value:'del',danger:true}]);
+  if(v==='list'){addToList(pid);toast(`“${loc.it.name}” נוסף לרשימה`);}
+  else if(v==='rename'){const n=await ask('שינוי שם',loc.it.name);if(n){const d=findDup(n,pid);if(d&&!(await confirmBox('שם כפול',`כבר יש “${d.it.name}” ב${secText(d.s)}. לשמור בכל זאת?`,'שמור')))return;loc.it.name=n;state.list.forEach(e=>{if(e.pid===pid)e.name=n;});commit();}}
+  else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${loc.it.name}”?`,loc.s.id);if(sid){const snap=clone(state);moveProduct(pid,sid);commit();toast(`הועבר ל${secText(state.sections.find(s=>s.id===sid))}`,undoTo(snap));}}
+  else if(v==='top'){moveIdx(loc.s.items,loc.ii,0);commit();}
+  else if(v==='bottom'){moveIdx(loc.s.items,loc.ii,loc.s.items.length-1);commit();}
+  else if(v==='del'){if(!(await confirmBox('למחוק מהמאגר?',`“${loc.it.name}” יימחק מהמאגר. אם הוא ברשימה הנוכחית, הוא יישאר בה.`,'מחק',true)))return;
+    const snap=clone(state);deleteProduct(pid);commit();toast(`“${loc.it.name}” נמחק`,undoTo(snap));}
+}
+async function secMenu(sid){
+  const s=state.sections.find(x=>x.id===sid);if(!s)return;const si=state.sections.indexOf(s);
+  const v=await sheet(secText(s),[
+    {label:'📝 שינוי שם',value:'rename'},
+    {label:'🏷️ סוג: '+(s.type||'ללא'),value:'type'},
+    {label:'🔗 '+(s.mirrorOf?'שינוי / ביטול הצגת פריטים ממחלקה אחרת':'הצג כאן ברשימה גם פריטים ממחלקה אחרת'),value:'mirror'},
+    {label:'⬆️ הזז למעלה',value:'up',disabled:si===0},
+    {label:'⬇️ הזז למטה',value:'down',disabled:si===state.sections.length-1},
+    {label:'🔀 מזג עם מחלקות אחרות',value:'merge'},
+    {label:'➕ מחלקה חדשה אחרי זו',value:'after'},
+    {label:'🗑️ מחק מחלקה',value:'del',danger:true}]);
+  if(v==='rename'){const n=await ask('שם המחלקה',s.name);if(n){s.name=n;commit();}}
+  else if(v==='type'){const t=await sheet('סוג (מוצג לפני השם)',TYPES.map(t=>({label:(t===s.type?'✓ ':'')+(t||'ללא סוג'),value:t||'__none'})));if(t){s.type=t==='__none'?'':t;commit();}}
+  else if(v==='mirror'){
+    const t=await sheet('אילו פריטים להציג גם כאן? (הם יופיעו כאן ברשימה, ואם כבר סומנו, יופיעו מסומנים)',[{label:(s.mirrorOf?'':'✓ ')+'ללא',value:'__none'},...state.sections.filter(x=>x.id!==s.id).map(x=>({label:(x.id===s.mirrorOf?'✓ ':'')+secText(x),value:x.id}))]);
+    if(t){s.mirrorOf=t==='__none'?null:t;commit();}}
+  else if(v==='up'){moveIdx(state.sections,si,si-1);commit();}
+  else if(v==='down'){moveIdx(state.sections,si,si+1);commit();}
+  else if(v==='merge')mergeFlow(sid);
+  else if(v==='after')newSection(si+1);
+  else if(v==='del')deleteSection(sid);
+}
+async function newSection(at){
+  const posOpts=at===undefined?`<label>מיקום<select name="pos"><option value="end">בסוף</option><option value="0">בהתחלה</option>${state.sections.map((s,i)=>`<option value="${i+1}">אחרי: ${esc(secText(s))}</option>`).join('')}</select></label>`:'';
+  const r=await modal({title:'מחלקה חדשה',html:`<label>שם<input name="n" autocomplete="off" placeholder="למשל: קפואים"></label><label>סוג${typeSelect('t','מחלקה')}</label>${posOpts}`,
+    buttons:[{label:'ביטול',value:null},{label:'צור',primary:true,value:f=>{const n=f.n.value.trim();if(!n)return;return {n,t:f.t.value,pos:f.pos?f.pos.value:String(at)};}}]});
+  if(!r)return;
+  const s={id:uid(),name:r.n,type:r.t,mirrorOf:null,items:[]};
+  const i=r.pos==='end'?state.sections.length:Math.min(+r.pos,state.sections.length);
+  state.sections.splice(i,0,s);commit();
+  setTimeout(()=>{const el=document.querySelector(`.sec[data-sid="${s.id}"]`);if(el)el.scrollIntoView({block:'center',behavior:'smooth'});},50);
+}
+async function mergeFlow(pre){
+  const ps=state.sections.find(s=>s.id===pre);
+  const r=await modal({title:'מיזוג מחלקות',
+    html:`<p>בחר את המחלקות למיזוג (2 או יותר):</p><div class="mlist">${state.sections.map(s=>`<label class="chk"><input type="checkbox" name="m" value="${s.id}" ${s.id===pre?'checked':''}> <span>${esc(secText(s))} <span class="cnt">(${s.items.length})</span></span></label>`).join('')}</div>
+      <label>שם חדש<input name="n" value="${esc(ps?ps.name:'')}" autocomplete="off"></label><label>סוג${typeSelect('t',ps?ps.type:'')}</label>
+      <p style="font-size:12.5px">המחלקה המאוחדת תופיע במקום של הראשונה מביניהן, והפריטים יישארו לפי הסדר הנוכחי.</p>`,
+    buttons:[{label:'ביטול',value:null},{label:'מזג',primary:true,value:f=>{const ids=[...f.querySelectorAll('input[name=m]:checked')].map(x=>x.value);const n=f.n.value.trim();
+      if(ids.length<2){toast('צריך לבחור לפחות 2 מחלקות');return;}if(!n){toast('צריך שם');return;}return {ids,n,t:f.t.value};}}]});
+  if(!r)return;
+  const snap=clone(state);
+  const ids=state.sections.filter(s=>r.ids.includes(s.id)).map(s=>s.id);
+  const keep=state.sections.find(s=>s.id===ids[0]);const rest=ids.slice(1);
+  rest.forEach(id=>{const o=state.sections.find(s=>s.id===id);keep.items.push(...o.items);delete state.collapsed[id];});
+  state.sections=state.sections.filter(s=>!rest.includes(s.id));
+  keep.name=r.n;keep.type=r.t;
+  state.sections.forEach(s=>{if(ids.includes(s.mirrorOf))s.mirrorOf=keep.id;});
+  if(keep.mirrorOf===keep.id)keep.mirrorOf=null;
+  state.list.forEach(e=>{if(!e.pid&&ids.includes(e.sid))e.sid=keep.id;});
+  commit();toast(`${ids.length} מחלקות מוזגו`,undoTo(snap));
+}
+async function deleteSection(sid){
+  const s=state.sections.find(x=>x.id===sid);if(!s)return;
+  let target='__del';
+  if(s.items.length){
+    const r=await modal({title:`למחוק את “${secText(s)}”?`,
+      html:`<p>במחלקה יש ${s.items.length} פריטים. מה לעשות איתם?</p><label>${secSelect('to',null,[sid],[{value:'__del',label:'— למחוק גם אותם —'}])}</label>`,
+      buttons:[{label:'ביטול',value:null},{label:'מחק מחלקה',primary:true,danger:true,value:f=>f.to.value}]});
+    if(!r)return;target=r;
+  }else if(!(await confirmBox(`למחוק את “${secText(s)}”?`,'המחלקה ריקה.','מחק',true)))return;
+  const snap=clone(state);
+  if(target==='__del'){s.items.slice().forEach(it=>deleteProduct(it.id));state.list.forEach(e=>{if(!e.pid&&e.sid===sid)e.sid=null;});}
+  else{const t=state.sections.find(x=>x.id===target);t.items.push(...s.items);state.list.forEach(e=>{if(!e.pid&&e.sid===sid)e.sid=target;});}
+  state.sections=state.sections.filter(x=>x.id!==sid);
+  state.sections.forEach(x=>{if(x.mirrorOf===sid)x.mirrorOf=target==='__del'?null:target;});
+  delete state.collapsed[sid];
+  commit();toast('המחלקה נמחקה',undoTo(snap));
+}
+
+/* ---------- גרירה (עכבר ומגע) ---------- */
+function dragSort(e,el,cont,onStart,onEnd){
+  e.preventDefault();
+  const pid=e.pointerId;
+  if(onStart){const b=el.getBoundingClientRect().top;onStart();const a=el.getBoundingClientRect().top;window.scrollBy(0,a-b);}
+  const kids=()=>[...cont.children];const from=kids().indexOf(el);
+  let startY=e.clientY,startScroll=window.scrollY,lastY=e.clientY,alive=true;
+  el.classList.add('dragging');document.body.classList.add('is-dragging');
+  const update=()=>{
+    let dy=lastY-startY+(window.scrollY-startScroll);
+    for(let g=0;g<200;g++){
+      const p=el.previousElementSibling,n=el.nextElementSibling;let t0;
+      if(p&&dy<-p.offsetHeight/2){t0=el.offsetTop;cont.insertBefore(el,p);startY+=el.offsetTop-t0;}
+      else if(n&&dy>n.offsetHeight/2){t0=el.offsetTop;cont.insertBefore(n,el);startY+=el.offsetTop-t0;}
+      else break;
+      dy=lastY-startY+(window.scrollY-startScroll);
+    }
+    el.style.transform=`translateY(${dy}px)`;
+  };
+  const loop=()=>{if(!alive)return;const H=window.innerHeight;const s=lastY<110?-12:lastY>H-130?12:0;if(s){window.scrollBy(0,s);update();}requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+  const mv=ev=>{if(ev.pointerId!==pid)return;ev.preventDefault();lastY=ev.clientY;update();};
+  const up=ev=>{if(ev.pointerId!==pid)return;alive=false;
+    window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    el.style.transform='';el.classList.remove('dragging');document.body.classList.remove('is-dragging');onEnd(from,kids().indexOf(el));};
+  window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+
+/* ---------- גיבוי ---------- */
+const needsBackup=()=>state.list.length+state.sections.length>0&&(state.savedAt||0)>(state.lastBackupAt||0)&&Date.now()-(state.lastBackupAt||0)>3*864e5;
+async function saveFile(name,text){
+  const blob=new Blob([text],{type:'application/json'});
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true;}
+  }catch(e){if(e&&e.name==='AbortError')return false;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);return true;
+}
+async function doBackup(){
+  const d=new Date();const name=`supermarket-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  const data={app:APP_ID,version:1,exportedAt:d.toISOString(),sections:state.sections,list:state.list};
+  if(await saveFile(name,JSON.stringify(data,null,1))){state.lastBackupAt=Date.now();save();renderAll();toast('הגיבוי נשמר לקובץ');}
+}
+async function restoreFile(f){
+  let d;try{d=JSON.parse(await f.text());}catch(e){return toast('הקובץ לא תקין');}
+  if(!d||!Array.isArray(d.sections))return toast('זה לא קובץ גיבוי של האפליקציה');
+  const n=d.sections.reduce((a,s)=>a+((s.items||[]).length),0);
+  const v=await sheet(`גיבוי מ־${fmtDate(Date.parse(d.exportedAt))} · ${d.sections.length} מחלקות · ${n} פריטים · ${(d.list||[]).length} ברשימה`,[
+    {label:'♻️ שחזר הכל (מאגר + רשימה)',value:'all'},{label:'🗂️ שחזר רק את המאגר',value:'db'},{label:'🛒 שחזר רק את הרשימה',value:'list'}]);
+  if(!v)return;
+  if(!(await confirmBox('לשחזר?','המידע הנוכחי יוחלף במידע מהקובץ. אפשר לבטל מיד אחרי.','שחזר',true)))return;
+  const snap=clone(state);
+  if(v!=='list')state.sections=sanitizeSections(d.sections);
+  if(v!=='db')state.list=sanitizeList(d.list);
+  normalize();commit();toast('שוחזר מהגיבוי',undoTo(snap));
+}
+/* טעינת רשימת קניות מקובץ. פורמטים נתמכים:
+   ["גזר 6","עגבניות"] · {"items":[...]} · {"list":[...]} · קובץ גיבוי של האפליקציה
+   כל פריט יכול להיות מחרוזת ("גזר 6") או אובייקט {"name":"גזר","note":"6"} */
+async function importListFile(f){
+  let d;try{d=JSON.parse(await f.text());}catch(e){return toast('הקובץ לא JSON תקין');}
+  const raw=Array.isArray(d)?d:(d&&Array.isArray(d.items))?d.items:(d&&Array.isArray(d.list))?d.list:null;
+  if(!raw)return toast('לא נמצאה רשימה בקובץ');
+  const fromBackup=!!(d&&Array.isArray(d.sections));
+  const entries=raw.map(x=>{
+    if(typeof x==='string'){const p=parseEntry(x);return {name:p.name,note:p.note,checked:false};}
+    if(x&&typeof x==='object'){
+      let name=x.name,note=x.note!=null?String(x.note):'';
+      if(!name&&fromBackup&&x.pid){const s=d.sections.flatMap(s=>s.items||[]).find(it=>it.id===x.pid);name=s&&s.name;}
+      if(name&&!note){const p=parseEntry(name);name=p.name;note=p.note;}
+      return {name:String(name||'').trim(),note,checked:!!x.checked};
+    }
+    return null;
+  }).filter(x=>x&&x.name);
+  if(!entries.length)return toast('הרשימה בקובץ ריקה');
+  let mode='add';
+  if(state.list.length){
+    mode=await sheet(`בקובץ ${entries.length} פריטים. מה לעשות עם הרשימה הנוכחית (${state.list.length})?`,[
+      {label:'➕ להוסיף לרשימה הנוכחית',value:'add'},{label:'♻️ להחליף את הרשימה הנוכחית',value:'replace'}]);
+    if(!mode)return;
+  }
+  const snap=clone(state);
+  if(mode==='replace')state.list=[];
+  const I=index(),byName=new Map();
+  I.items.forEach((loc,pid)=>{const k=norm(loc.it.name);if(!byName.has(k))byName.set(k,loc);});
+  let missing=[];
+  for(const x of entries){
+    const loc=byName.get(norm(x.name));
+    const ex=state.list.find(e=>loc?e.pid===loc.it.id:(!e.pid&&norm(e.name)===norm(x.name)));
+    if(ex){if(!x.checked){ex.checked=false;ex.checkedAt=0;}if(x.note)ex.note=x.note;continue;}
+    if(loc)loc.it.uses=(loc.it.uses||0)+1;else missing.push(x.name);
+    state.list.push({id:uid(),pid:loc?loc.it.id:null,name:loc?loc.it.name:x.name,sid:null,note:x.note||'',checked:x.checked,addedAt:Date.now(),checkedAt:x.checked?Date.now():0});
+  }
+  setTab('list');commit();
+  toast(`נטענו ${entries.length} פריטים`+(missing.length?` · ${missing.length} לא במאגר (תחת “ללא מחלקה”)`:''),undoTo(snap));
+}
+function renderBackup(){
+  const items=state.sections.reduce((a,s)=>a+s.items.length,0);
+  const nb=needsBackup();
+  $('#backup').innerHTML=`
+  <div class="bcard"><h3>💾 גיבוי לקובץ</h3>
+    <p>קובץ אחד שכולל את <b>המאגר המעודכן</b> (מחלקות, סדר, פריטים) ואת <b>הרשימה הנוכחית</b>.</p>
+    <p class="${state.lastBackupAt?(nb?'warn':'ok'):'warn'}">גיבוי אחרון: ${state.lastBackupAt?fmtDate(state.lastBackupAt):'עדיין לא בוצע'}${nb&&state.lastBackupAt?' · היו שינויים מאז':''}</p>
+    <button class="btn primary wide" type="button" data-act="backup">⬇️ גבה עכשיו</button>
+    <button class="btn wide" type="button" data-act="restore">⬆️ שחזר מקובץ גיבוי</button>
+  </div>
+  <div class="bcard"><h3>📦 אחסון בדפדפן</h3>
+    <p>הנתונים נשמרים בשני מקומות בדפדפן (IndexedDB ו־localStorage), ונטענת תמיד הגרסה העדכנית מביניהם.</p>
+    <p class="${persisted?'ok':''}">${persisted===null?'בודק סטטוס אחסון…':persisted?'✅ הדפדפן אישר אחסון קבוע':'אחסון רגיל. באייפון, כשהאפליקציה מותקנת במסך הבית, iOS בדרך כלל לא מוחק את הנתונים, ובכל זאת כדאי לגבות לקובץ מדי פעם.'}</p>
+    <p>שמירה אחרונה: ${fmtDate(state.savedAt)||'—'}</p>
+  </div>
+  <div class="bcard"><h3>📊 במאגר</h3><p>${state.sections.length} מחלקות · ${items} פריטים · ${state.list.filter(e=>!e.checked).length} פתוחים ברשימה</p>
+    <button class="btn wide" type="button" data-act="loadlist">📥 טען רשימת קניות מקובץ JSON</button>
+    <button class="btn wide" type="button" data-act="share">📤 שתף / העתק את הרשימה כטקסט</button></div>
+  <div class="bcard"><h3>⚠️ איפוס</h3><p>מחזיר את המאגר לחלוקה ההתחלתית ומרוקן את הרשימה. כדאי לגבות לפני.</p>
+    <button class="btn danger wide" type="button" data-act="reset">איפוס למאגר ההתחלתי</button></div>`;
+}
+async function checkPersist(){
+  try{if(navigator.storage&&navigator.storage.persisted){persisted=await navigator.storage.persisted();if(!persisted&&navigator.storage.persist)persisted=await navigator.storage.persist();}else persisted=false;}catch(e){persisted=false;}
+  renderBackup();
+}
+
+/* ---------- ניווט ---------- */
+function renderNav(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.classList.toggle('dot',b.dataset.tab==='backup'&&needsBackup());});
+}
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  $('#adder').hidden=t!=='list';$('#hmenu').style.visibility=t==='list'?'visible':'hidden';
+  $('#title').textContent={list:'רשימת קניות',db:'עריכת המאגר',backup:'גיבוי והגדרות'}[t];
+  if(t==='db')renderDB();
+  renderList();renderNav();window.scrollTo(0,0);
+}
+
+/* ---------- אירועים ---------- */
+function bind(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+  const q=$('#q'),sg=$('#sugg');
+  q.addEventListener('input',renderSugg);
+  q.addEventListener('focus',renderSugg);
+  q.addEventListener('blur',()=>setTimeout(renderSugg,120));
+  q.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if(e.key==='Enter'){e.preventDefault();if(!q.value.trim())return;if(suggRes.length)pickSugg(suggRes[0]);else newItemFlow(q.value);}
+    else if(e.key==='Escape'){q.value='';renderSugg();}
+  });
+  // שומר את המקלדת פתוחה בלחיצה על הצעה
+  ['pointerdown','mousedown'].forEach(ev=>sg.addEventListener(ev,e=>e.preventDefault()));
+  sg.addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;if(b.dataset.new)newItemFlow(q.value);else pickSugg(suggRes[+b.dataset.i]);});
+  $('#list').addEventListener('click',e=>{
+    const a=e.target.closest('[data-act]');
+    if(a){if(a.dataset.act==='togdone'){state.collapsed.__done=!state.collapsed.__done;commit();}else if(a.dataset.act==='cleardone')clearDone();return;}
+    const row=e.target.closest('.row');if(!row)return;
+    if(e.target.closest('[data-menu]'))rowMenu(row.dataset.eid);else toggle(row.dataset.eid);
+  });
+  $('#hmenu').addEventListener('click',listMenu);
+  $('#dbq').addEventListener('input',renderDB);
+  $('#addSec').addEventListener('click',()=>newSection());
+  $('#mergeBtn').addEventListener('click',()=>mergeFlow(null));
+  $('#colAll').addEventListener('click',()=>{const all=state.sections.every(s=>state.collapsed[s.id]);state.sections.forEach(s=>state.collapsed[s.id]=!all);commit();});
+  const db=$('#db');
+  db.addEventListener('click',e=>{
+    const sec=e.target.closest('.sec');if(!sec)return;const sid=sec.dataset.sid;
+    const a=e.target.closest('[data-act]');
+    if(a&&a.dataset.act==='toggle'){if($('#dbq').value.trim())return;state.collapsed[sid]=!state.collapsed[sid];commit();return;}
+    if(a&&a.dataset.act==='secmenu')return secMenu(sid);
+    const it=e.target.closest('.it');
+    if(it&&(e.target.closest('[data-act=itmenu]')||e.target.closest('.it-n')))return itMenu(it.dataset.pid);
+  });
+  db.addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('.addit');if(f)addItemToSection(f.dataset.sid,f.n.value,f.n);});
+  db.addEventListener('pointerdown',e=>{
+    const h=e.target.closest('[data-drag]');if(!h)return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if($('#dbq').value.trim()){e.preventDefault();toast('צריך לנקות את החיפוש כדי לגרור');return;}
+    if(h.dataset.drag==='sec'){
+      const el=h.closest('.sec');
+      dragSort(e,el,db,()=>db.classList.add('sorting'),(from,to)=>{db.classList.remove('sorting');if(from!==to&&to>=0){moveIdx(state.sections,from,to);commit();}else renderDB();});
+    }else{
+      const el=h.closest('.it'),cont=el.parentElement,sid=el.closest('.sec').dataset.sid;
+      dragSort(e,el,cont,null,(from,to)=>{if(from!==to&&to>=0){const s=state.sections.find(x=>x.id===sid);moveIdx(s.items,from,to);commit();}});
+    }
+  });
+  $('#backup').addEventListener('click',async e=>{
+    const a=e.target.closest('[data-act]');if(!a)return;
+    if(a.dataset.act==='backup')doBackup();
+    else if(a.dataset.act==='restore')$('#fileIn').click();
+    else if(a.dataset.act==='share')shareList();
+    else if(a.dataset.act==='loadlist')$('#listIn').click();
+    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס הכל?','המאגר יחזור לחלוקה ההתחלתית והרשימה תתרוקן.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt;state=buildSeed();state.lastBackupAt=keep;commit();toast('אופס',undoTo(snap));}}
+  });
+  $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f);});
+  $('#listIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importListFile(f);});
+}
+
+/* ---------- הפעלה ---------- */
+(async function init(){
+  state=await load();normalize();bind();renderAll();setTab('list');checkPersist();
+  if(!state.savedAt)save();
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
