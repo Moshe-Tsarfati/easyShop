@@ -210,6 +210,7 @@ const SEED=[
  {name:'🧊 גלידות',type:'',items:['גלידה']}
 ];
 const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
+const APP_VERSION='v4';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -829,6 +830,7 @@ function renderBackup(){
     <p>הנתונים נשמרים בשני מקומות בדפדפן (IndexedDB ו־localStorage), ונטענת תמיד הגרסה העדכנית מביניהם.</p>
     <p class="${persisted?'ok':''}">${persisted===null?'בודק סטטוס אחסון…':persisted?'✅ הדפדפן אישר אחסון קבוע':'אחסון רגיל. באייפון, כשהאפליקציה מותקנת במסך הבית, iOS בדרך כלל לא מוחק את הנתונים, ובכל זאת כדאי לגבות לקובץ מדי פעם.'}</p>
     <p>שמירה אחרונה: ${fmtDate(state.savedAt)||'—'}</p>
+    <p>גרסת האפליקציה: <b>${APP_VERSION}</b></p>
   </div>
   <div class="bcard"><h3>📊 במאגר</h3><p>${state.sections.length} מחלקות · ${items} פריטים · ${state.list.filter(e=>!e.checked).length} פתוחים ברשימה</p>
     <button class="btn wide" type="button" data-act="loadlist">📥 טען רשימת קניות מקובץ JSON</button>
@@ -886,7 +888,7 @@ function bind(){
   const list=$('#list');
   list.addEventListener('pointerdown',e=>{
     const row=e.target.closest('.row.swipe');if(!row||e.target.closest('[data-menu]'))return;
-    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.pointerType!=='mouse'||e.button!==0)return;
     sw={row,x:e.clientX,y:e.clientY,id:e.pointerId,active:false,dx:0};
   });
   window.addEventListener('pointermove',e=>{
@@ -907,6 +909,28 @@ function bind(){
     if(e.type==='pointerup'&&s0.dx<-55)toggleSel(s0.row.dataset.eid);
   };
   window.addEventListener('pointerup',swEnd);window.addEventListener('pointercancel',swEnd);
+  // במגע (אייפון): אירועי touch, עם preventDefault כדי שהדפדפן לא יבטל את ההחלקה
+  let ts=null;
+  list.addEventListener('touchstart',e=>{
+    const row=e.target.closest('.row.swipe');if(!row||e.target.closest('[data-menu]')||e.touches.length>1){ts=null;return;}
+    const t=e.touches[0];ts={row,x:t.clientX,y:t.clientY,active:false,dx:0,dead:false};
+  },{passive:true});
+  list.addEventListener('touchmove',e=>{
+    if(!ts||ts.dead)return;
+    const t=e.touches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;
+    if(!ts.active){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){ts.dead=true;return;}
+      if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){ts.active=true;ts.row.classList.add('swiping');}
+    }
+    if(ts.active){e.preventDefault();ts.dx=dx;ts.row.style.transform=`translateX(${Math.max(-120,Math.min(0,dx))}px)`;}
+  },{passive:false});
+  const tEnd=e=>{
+    if(!ts)return;const t0=ts;ts=null;if(!t0.active)return;
+    t0.row.style.transform='';t0.row.classList.remove('swiping');
+    swallow=true;setTimeout(()=>swallow=false,400);
+    if(e.type==='touchend'&&t0.dx<-55){if(e.cancelable)e.preventDefault();toggleSel(t0.row.dataset.eid);}
+  };
+  list.addEventListener('touchend',tEnd,{passive:false});list.addEventListener('touchcancel',tEnd);
   list.addEventListener('click',e=>{
     if(swallow){swallow=false;return;}
     const a=e.target.closest('[data-act]');
@@ -957,7 +981,14 @@ function bind(){
 (async function init(){
   state=await load();normalize();bind();renderAll();setTab('list');checkPersist();
   if(!state.savedAt)save();
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+    // בודק עדכון בכל חזרה לאפליקציה; כשיש גרסה חדשה — טוען אותה פעם אחת
+    const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;reloaded=true;flush();location.reload();});
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
+    }).catch(()=>{});
+  }
 })();
 </script>
 </body>

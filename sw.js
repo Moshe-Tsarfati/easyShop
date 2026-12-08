@@ -1,6 +1,6 @@
 // מאפשר לאפליקציה לעבוד גם בלי קליטה בסופר.
 // אחרי עדכון קבצים בגיט, כדאי להעלות את מספר הגרסה כאן.
-const CACHE = 'supermarket-v3';
+const CACHE = 'supermarket-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     try {
       const res = await Promise.race([
-        fetch(req),
+        fetch(req, { cache: 'no-cache' }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
       ]);
       if (res && res.ok) {
