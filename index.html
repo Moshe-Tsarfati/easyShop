@@ -132,10 +132,39 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .qclear{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:15px;display:grid;place-items:center;z-index:2}
 .undob{border:0;background:var(--acc2);color:var(--acc);font-weight:700;font-size:14px;border-radius:10px;padding:7px 11px}
 .row.swipe{-webkit-touch-callout:none;transition:background .15s}
-.selmode .row.swipe .cb{border-radius:7px;border-color:var(--acc)}
+.selmode .row:not(.done) .cb{border-radius:7px;border-color:var(--acc)}
 .selmode .row.sel .cb{background:var(--acc)}
 .selmode .row.sel .cb::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
-.selmode .row:not(.swipe):not(.done){opacity:.45}
+.selmode .row.done{opacity:.3}
+#db:not(.reorder) .drag{display:none}
+#db:not(.reorder) .sec-h{padding-inline-start:8px}
+#db:not(.reorder) .it{padding-inline-start:12px}
+.reobar{display:flex;align-items:center;gap:8px;background:var(--acc2);color:var(--acc);font-weight:700;border-radius:12px;padding:8px 8px 8px 8px;padding-inline-start:14px;margin-bottom:10px}
+.reobar span{flex:1;font-size:14px}
+.cb.sq{border-radius:7px;border-color:var(--acc)}
+.on>.cb.sq{background:var(--acc)}
+.on>.cb.sq::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.it.dsel{gap:12px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.it.dsel.on{background:var(--acc2)}
+.sec.dbsel{outline:2px solid var(--acc)}
+.meal,.pk-row{display:flex;align-items:center;gap:12px;min-height:54px;padding:4px;padding-inline-start:14px;border-top:1px solid var(--line);cursor:pointer;user-select:none;-webkit-user-select:none}
+.card>.meal:first-child,.card>.pk-row:first-child{border-top:0}
+.meal.on,.pk-row.on{background:var(--acc2)}
+.meal .nm small,.pk-row .nm small{display:block;font-size:12.5px;color:var(--mut);font-weight:400}
+.pk-row{min-height:48px;padding-inline-end:14px}
+.pk-row.dis{opacity:.5;cursor:default}
+.pk-tools{display:flex;justify-content:flex-end;margin:4px 2px -4px}
+body.noscroll{overflow:hidden}
+.scr{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}
+.scr-h{display:flex;align-items:flex-start;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px}
+.scr-t{flex:1;min-width:0}
+.scr-t h2{margin:0;font-size:20px}
+.scr-t small{display:block;color:var(--mut);font-size:13px}
+.scr-s{display:flex;gap:6px;padding:0 12px 8px}
+.scr-s input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.scr-b{flex:1;overflow:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch}
+.scr-f{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.btn.on{background:var(--acc);color:#fff}
 .row.sel{background:var(--acc2);box-shadow:inset -5px 0 0 var(--acc)}
 .row.sel .nm::after{content:' · נבחר';font-size:12px;color:var(--acc);font-weight:700}
 .swhint{font-weight:400;font-size:11.5px;margin-inline-start:auto}
@@ -171,13 +200,16 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
       <button class="btn" id="mergeBtn" type="button">🔀 מיזוג מחלקות</button>
       <button class="btn" id="colAll" type="button">כווץ הכל</button>
     </div>
-    <p class="hint">גוררים את ⠿ כדי לשנות סדר (מחלקות וגם פריטים בתוך מחלקה). לוחצים על פריט או על ⋯ בשביל עוד אפשרויות: העברה בין מחלקות, שינוי שם, מחיקה, מיזוג.</p>
+    <p class="hint">לוחצים על פריט או על ⋯ בשביל עוד אפשרויות. לשינוי סדר: ⋯ למעלה ← “ערוך סדר”. להעברת כמה פריטים יחד: ⋯ של המחלקה ← “סמן פריטים”.</p>
+    <div id="reoBar" class="reobar" hidden><span>↕️ מצב ערוך סדר: גוררים את ⠿</span><button class="btn primary" type="button" id="reoDone">סיום</button></div>
     <div id="db"></div>
   </section>
+  <section id="tab-meals" class="tab"><div id="meals"></div></section>
   <section id="tab-backup" class="tab"><div id="backup"></div></section>
 </main>
 <nav class="tabs">
   <button type="button" data-tab="list" class="on"><span class="i">🛒</span>רשימה</button>
+  <button type="button" data-tab="meals"><span class="i">🍲</span>מאכלים</button>
   <button type="button" data-tab="db"><span class="i">🗂️</span>מאגר</button>
   <button type="button" data-tab="backup"><span class="i">💾</span>גיבוי</button>
 </nav>
@@ -188,33 +220,10 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 <script>
 'use strict';
 /* ---------- נתונים התחלתיים ---------- */
-const SEED=[
- {name:'⚠️ לשיבוץ (לא הופיעו ברשימה המעודכנת)',type:'',items:['קמח מנופה','סוכר','פירורי לחם','ביצים','גרנולה פנינה רוזנבלום חלווה ושוקולד']},
- {name:'🥬 ירקות ופירות',type:'',items:['פטרוזיליה','כוסברה','בזיליקום','עגבניות','מלפפונים','גמבה אדומה','פלפל חריף ירוק','קישוא','חציל','גזר','כרוב','בצל לבן','בצל סגול','שום','תפוח אדמה','בננות','תפוזים','ענבים']},
- {name:'🥤 שתייה',type:'',items:['ספרייט זירו','ספרייט רגיל','מים בטעמים אבטיח','איילנד גויאבה','מיץ פירות','מיץ שזיפים','מיץ חמוציות','קולה','מיץ ענבים','פאנטה']},
- {name:'לחמים',type:'מחלקה',items:['לחם אמריקאי','לחם שיפון','בגט','לחם אחיד']},
- {key:'spices',name:'תבלינים',type:'מחלקה',items:['פפריקה מתוקה','אבקת שום','פלפל שחור','כוסברה טחונה','תבלין שווארמה','תבלין פרגיות','עלי דפנה','קינמון']},
- {name:'תבלינים במשקל + זיתים + אלכוהול שאינו יין',type:'',mirror:'spices',items:['בירה','אקסל','בריזר','קוקטיילים','זיתי קלמטה','זיתים אחרים במשקל']},
- {name:'🥫 שימורים ורטבים',type:'',items:['רסק עגבניות','פולפה עגבניות','עגבניות מרוסקות','טונה','דגים בשימורים (סרדין, מקרל)']},
- {name:'קפה ומוצרי שוקולד',type:'טור',items:['עד חצות','טורטינה','פתי בר','קפה שחור','קפסולות קפה','קפסולות שוקולטה']},
- {name:'🍝 פסטה, אורז וקטניות',type:'',items:['פסטות','דפי לזניה','אורז','עדשים','חומוס (גרגירים)']},
- {name:'רטבים ושמנים',type:'אזור',items:['רוטב פיצה בקבוק','מיץ לימון','שמן זית','שמן סויה']},
- {name:'מרקים',type:'מחלקה',items:['אבקת מרק ביחידות','שקדי מרק','קרוטונים']},
- {name:'מקפיאים פרונט',type:'אזור',items:[]},
- {name:'ממרחים ומוצרי אפייה',type:'טור',items:[]},
- {name:'אפייה ושוקולד',type:'מחלקה',items:['שוקולד מריר טבליות','שוקולד חלב טבליות','קינדר בואנו','קינדר דליס']},
- {name:'מוצרי אפייה ואביזרי עזר למטבח',type:'אזור',items:['נייר אפייה','נייר אלומיניום','תמצית וניל','קורנפלור','קקאו']},
- {name:'🥩 בשר ועוף',type:'',items:['חזה עוף','פרגיות','סטייקים','בשר טחון','אסאדו','כנפיים','שומן בקר']},
- {name:'🐟 דגים',type:'',items:['סלמון','מושט']},
- {name:'🧀 מוצרי חלב',type:'',items:['גבינה צהובה','גבינות ללזניה','שמנת 9%','חלב מועשר','יוגורט יווני קטן']},
- {name:'🥡 חד־פעמי ואריזה',type:'',items:['כוסות קרטון','כוסות חד"פ','קשיות']},
- {name:'🧺 ניקיון וכביסה',type:'',items:['אבקת כביסה צבעונית','אבקת כביסה לבנה']},
- {name:'🪥 היגיינה',type:'',items:['משחת שיניים','שמפו','מגבונים']},
- {name:'🕎 עונתי / חגים',type:'',items:['נרות חנוכה']},
- {name:'🧊 גלידות',type:'',items:['גלידה']}
-];
+/* מאגר הבסיס: הגיבוי מ־8.12.2026 (לשם חוזר “איפוס למאגר ההתחלתי”) */
+const SEED_SECTIONS=[{"id":"mxeexeuazo3525","name":"⚠️ לשיבוץ (לא הופיעו ברשימה המעודכנת)","type":"","mirrorOf":null,"staging":false,"items":[]},{"id":"mxejxh3bc9v4cg","name":"כניסה","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxejwh604xw6oa","name":"מגבוני ניקוי כללי אקונומיקה","uses":1}]},{"id":"mxeexeuawzaqel","name":"🥬 ירקות ופירות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaxf7upt","name":"פטרוזיליה 🌿","uses":1},{"id":"mxeexeuaxd5x9t","name":"בזיליקום 🌿","uses":1},{"id":"mxeexeuaihtnqy","name":"🌿 כוסברה","uses":1},{"id":"mxefjhnlosftdc","name":"נענע 🌿","uses":0},{"id":"mxeexeuaweon43","name":"🍅 עגבניות","uses":6},{"id":"mxeexeuaiqa1en","name":"🥒 מלפפונים","uses":1},{"id":"mxeexeuaxr47di","name":"גמבה אדומה","uses":1},{"id":"mxeexeuafexr1b","name":"פלפל חריף 🌶️","uses":0},{"id":"mxeexeuagvpdrt","name":"קישוא","uses":1},{"id":"mxeexeuar9kztz","name":"🍆 חציל","uses":1},{"id":"mxeexeuaffcgl6","name":"🥕 גזר","uses":1},{"id":"mxeexeuasny0sv","name":"כרוב 🥬","uses":1},{"id":"mxeexeua8r05po","name":"בצל לבן 🧅","uses":1},{"id":"mxefhqzjmx21ws","name":"חסה 🥬","uses":0},{"id":"mxeexeua1p0vj0","name":"בצל סגול","uses":1},{"id":"mxeexeua3qtry8","name":"שום 🧄","uses":0},{"id":"mxeexeuaoj0waf","name":"🥔 תפוח אדמה","uses":1},{"id":"mxeexeuazme6a8","name":"🍌 בננות","uses":1},{"id":"mxeexeuajf6yud","name":"🍊 תפוזים","uses":0},{"id":"mxeexeuap1c0sm","name":"🍇 ענבים","uses":0},{"id":"mxefl23yjyr12z","name":"תפוחים 🍏","uses":0},{"id":"mxep50r1n5obkc","name":"מנגו 🥭","uses":0},{"id":"mxepbqh41n5ipi","name":"🍒 דובדבנים","uses":0},{"id":"mxepbtoixx5g3i","name":"לימון 🍋","uses":0},{"id":"mxepca9b1x04q7","name":"🍑 אפרסקים","uses":0},{"id":"mxepcdxsko2vj3","name":"תות 🍓","uses":0},{"id":"mxepckf6yhf8j2","name":"🥝 קיווי","uses":0},{"id":"mxepcqaoxt4c7q","name":"🥥 קוקוס","uses":0},{"id":"mxepcxtng62oov","name":"אבוקדו 🥑","uses":0},{"id":"mxepd6xx16bmyi","name":"🍠 בטטה","uses":0},{"id":"mxepddo3d0tg5s","name":"🍍 אננס","uses":0}]},{"id":"mxeexeua85cri3","name":"🥤 שתייה","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua2n99lk","name":"ספרייט זירו","uses":1},{"id":"mxeexeuac6fp7b","name":"ספרייט רגיל","uses":1},{"id":"mxeexeua6bbwmp","name":"מים בטעמים אבטיח","uses":1},{"id":"mxeexeuaz6gqdx","name":"איילנד גויאבה","uses":1},{"id":"mxeexeua4ylucu","name":"מיץ פירות","uses":0},{"id":"mxeexeua4fuaxa","name":"מיץ שזיפים","uses":0},{"id":"mxeexeuaf1q46i","name":"מיץ חמוציות","uses":0},{"id":"mxeexeuappnpnx","name":"קולה","uses":0},{"id":"mxeexeua688ing","name":"מיץ ענבים","uses":0},{"id":"mxeexeuasolwpe","name":"פאנטה","uses":0}]},{"id":"mxeexeua36wgoo","name":"🍞 לחמים","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuatqbwfh","name":"לחם אמריקאי","uses":2},{"id":"mxeexeuadzvb92","name":"לחם שיפון","uses":0},{"id":"mxeexeua1zkn9x","name":"בגט","uses":0},{"id":"mxeexeuavm19ug","name":"לחם אחיד","uses":0},{"id":"mxep7lgchjwta4","name":"לחם כוסמין","uses":0},{"id":"mxep7o1ukppb4u","name":"לחם מחמצת","uses":0}]},{"id":"mxeexeuak9cg1t","name":"🌶️ תבלינים","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuablooom","name":"פפריקה מתוקה","uses":1},{"id":"mxeexeuauttlqr","name":"אבקת שום","uses":1},{"id":"mxeexeuajiul66","name":"פלפל שחור","uses":0},{"id":"mxeexeua3kasbd","name":"כוסברה טחונה","uses":0},{"id":"mxeexeualclpuh","name":"תבלין שווארמה","uses":0},{"id":"mxeexeualsfqfj","name":"תבלין פרגיות","uses":0},{"id":"mxeexeuaa7bjtr","name":"עלי דפנה","uses":0},{"id":"mxeexeuaseo0e7","name":"קינמון","uses":0},{"id":"mxep7wl02yneqx","name":"תבלין קציצות","uses":0},{"id":"mxep81633kdyak","name":"תבלין על האש","uses":0}]},{"id":"mxeexeua0ikvnq","name":"🥂 תבלינים במשקל + זיתים + אלכוהול שאינו יין + מים + פיצוחים","type":"אזור","mirrorOf":"mxeexeuak9cg1t","staging":false,"items":[{"id":"mxeexeuakklxau","name":"בירה","uses":1},{"id":"mxeexeua1rfuhu","name":"אקסל","uses":0},{"id":"mxeexeua2mtake","name":"בריזר","uses":0},{"id":"mxeexeua87sudw","name":"קוקטיילים","uses":0},{"id":"mxeexeua9jg9hu","name":"זיתי קלמטה","uses":0},{"id":"mxeexeuazxk6qh","name":"זיתים אחרים במשקל","uses":0},{"id":"mxekhro7rqlh4i","name":"שישייה מים קטן","uses":0},{"id":"mxekhnfx5hywwp","name":"שישיות מים - שישיית מים","uses":0},{"id":"mxekkwfbglfvgk","name":"קשיו","uses":0},{"id":"mxekl21nhhotzp","name":"פקאן","uses":0},{"id":"mxeklapi3kvnof","name":"אגוזי מלך","uses":0},{"id":"mxeklc64e9qesa","name":"בוטנים","uses":0},{"id":"mxeklijan2535p","name":"פיסטוקים","uses":0},{"id":"mxekln5chnzjrr","name":"פיצוחים","uses":0}]},{"id":"mxeknqg28iil20","name":"🧘🏼‍♀️ מוצרי בריאות + קורנפלקס","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeko0pw31u2f4","name":"שוקו אלפרו","uses":0},{"id":"mxeko5icx11ses","name":"חלב שיבולת אלפרו","uses":0},{"id":"mxekoaznjo69mx","name":"חלב צמחי אורני","uses":0},{"id":"mxekohhnygihbn","name":"שמן קוקוס","uses":0},{"id":"mxekosa7263d8q","name":"מי קוקוס","uses":0},{"id":"mxekp46r9iyp93","name":"קראנצ שוקולד קורנפלקס","uses":0},{"id":"mxekpb869fnayo","name":"סיני מיני קינמון קורנפלקס","uses":0},{"id":"mxekpj3fcs81q5","name":"קורנפלקס תלמה צהוב","uses":0},{"id":"mxekpn10ndmz79","name":"קורנפלקס תלמה דבש","uses":0},{"id":"mxekpuzgbd32vf","name":"טריקס","uses":0},{"id":"mxekpxyhejkr3b","name":"קורנפלקס כללי","uses":0},{"id":"mxeexeuaqsfse9","name":"גרנולה שוקולד","uses":0}]},{"id":"mxeexeuaflripo","name":"🥫 שימורים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuay2cvod","name":"רסק עגבניות","uses":1},{"id":"mxeexeuajt1kr0","name":"פולפה עגבניות","uses":1},{"id":"mxeexeua0730r4","name":"עגבניות מרוסקות","uses":0},{"id":"mxeexeua30ncvu","name":"טונה","uses":0},{"id":"mxeexeua25g38r","name":"דגים בשימורים (סרדין, מקרל)","uses":0},{"id":"mxep5g4oykruwt","name":"תירס 🌽 שימורים","uses":0},{"id":"mxep5ok74ekbla","name":"שעועית ברוטב עגבניות","uses":0}]},{"id":"mxekw2vwl5wrj8","name":"🧂 קמח-סוכר-מלח + שמנים + לימון + רטבים + קטניות","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaa4du5x","name":"קמח מנופה","uses":2},{"id":"mxepfunmtxrfd7","name":"קמח","uses":0},{"id":"mxeexeua6gct1m","name":"סוכר","uses":3},{"id":"mxepg7rmzu5dlc","name":"מלח","uses":0},{"id":"mxeexeuatutjil","name":"מיץ לימון","uses":1},{"id":"mxeexeuazo8fto","name":"שמן זית","uses":0},{"id":"mxeexeua0dr192","name":"שמן סויה","uses":0},{"id":"mxekxkxqjukryp","name":"שמן קנולה","uses":0},{"id":"mxel03s8uig898","name":"רוטב סויה","uses":0},{"id":"mxel0c1filscad","name":"רוטב צ׳ילי","uses":0},{"id":"mxeexeuameiwkr","name":"רוטב פיצה בקבוק","uses":0},{"id":"mxel0jdhn6sd7l","name":"רוטב ברביקיו","uses":0},{"id":"mxeexeuaisrxr9","name":"אורז","uses":1},{"id":"mxeexeua7jngl2","name":"עדשים","uses":0},{"id":"mxeexeua72fhlv","name":"חומוס (גרגירים)","uses":0},{"id":"mxep68os6aa6wm","name":"שמן אבוקדו","uses":0}]},{"id":"mxeexeuaximv49","name":"🍝 פסטה - סיני ויפני - פירורי לחם - מרקים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaot4ebu","name":"פסטות","uses":0},{"id":"mxeexeuam6a8et","name":"דפי לזניה","uses":1},{"id":"mxeexeuak4mntm","name":"פירורי לחם","uses":1},{"id":"mxel5mxtgg2iiu","name":"אבקת מרק","uses":0},{"id":"mxeexeua4s2zs9","name":"אבקת מרק ביחידות","uses":1},{"id":"mxeexeua9pnv9l","name":"קרוטונים","uses":1},{"id":"mxeexeua4nq588","name":"שקדי מרק","uses":0},{"id":"mxepgt8r9r3ag0","name":"מחית קארי","uses":0},{"id":"mxepgy4y0bp55x","name":"קרם קוקוס","uses":0}]},{"id":"mxeexeuamwky2n","name":"☕️ קפה תה ומוצרי שוקולד","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuae4g3b1","name":"עד חצות","uses":0},{"id":"mxeexeuahrzxjy","name":"טורטינה","uses":0},{"id":"mxeexeuapsma1v","name":"פתי בר","uses":1},{"id":"mxeexeuagv408n","name":"קפה שחור","uses":1},{"id":"mxeexeuabo65nj","name":"קפסולות קפה","uses":0},{"id":"mxeexeuawpzqcg","name":"קפסולות שוקולטה","uses":0},{"id":"mxela3w7pkwyqi","name":"תה","uses":0},{"id":"mxela5x5nck4r7","name":"תיונים","uses":0}]},{"id":"mxeexeuabey0fl","name":"❄️ מקפיאים פרונט + נקניקים","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeolf2zgblm1i","name":"פסטרמה","uses":0},{"id":"mxepejnxuzyc0u","name":"קבנוס","uses":0}]},{"id":"mxeexeuabzs8yy","name":"🥩 בשר ועוף","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua4svqf7","name":"חזה עוף","uses":0},{"id":"mxeexeuaz6zje3","name":"פרגיות","uses":0},{"id":"mxeexeuafrqxbl","name":"סטייקים","uses":1},{"id":"mxeexeuak4znzu","name":"בשר טחון","uses":1},{"id":"mxeexeua39er39","name":"אסאדו","uses":0},{"id":"mxeexeuabeyvo7","name":"כנפיים","uses":0},{"id":"mxeexeuadgi39x","name":"שומן בקר","uses":1},{"id":"mxeo9uf3pd6kvy","name":"בשר הודו","uses":0},{"id":"mxeoa3ijv562c5","name":"כתף בקר צלי מספר 5","uses":0},{"id":"mxep4qu56l8phe","name":"צלעות כבש","uses":0},{"id":"mxepajc5s0jpid","name":"בשר מספר 8","uses":0}]},{"id":"mxeexeuabv98hi","name":"🐟 דגים + ביצים 🥚","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuarkxgyw","name":"סלמון","uses":0},{"id":"mxeexeua757jz5","name":"מושט","uses":0},{"id":"mxelli8kyjuvu8","name":"בזיליקום קפוא","uses":0},{"id":"mxeexeuad10bgg","name":"ביצים","uses":0},{"id":"mxeomqok92es5l","name":"חומוס","uses":0},{"id":"mxeomsh2n92q52","name":"מטבוחה","uses":0},{"id":"mxeomx2homk8bn","name":"ממרח חצילים","uses":0},{"id":"mxelkrknz897ft","name":"דגים כבושים מקרר","uses":0},{"id":"mxelkwkvyr3r51","name":"דגים מומלחים מקרר","uses":0}]},{"id":"mxeexeuac1b4xr","name":"🥛מקררים חלבי","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeoel80gw4osk","name":"ביצים (עותק)","uses":0},{"id":"mxelnsgqwoalaq","name":"חלב צמחי תנובה","uses":0},{"id":"mxelnvmi1etrqg","name":"גבינות טבעוניות","uses":0},{"id":"mxelo1tvqynelo","name":"מעדנים פרווה","uses":0},{"id":"mxelnkmo3mvsdx","name":"חלב","uses":0},{"id":"mxeexeuaqtdf0f","name":"חלב מועשר","uses":0},{"id":"mxeloa7y8ratvd","name":"שוקו בננה","uses":0},{"id":"mxelo7m0ui9t9j","name":"שוקו","uses":0},{"id":"mxeexeua0oik1k","name":"יוגורט יווני קטן","uses":0},{"id":"mxelo3wg0blina","name":"מעדנים","uses":0},{"id":"mxelo51dduoarc","name":"דניאלה","uses":0},{"id":"mxeofisekumo89","name":"מילקי","uses":0},{"id":"mxeexeua61iio0","name":"גבינה צהובה","uses":1},{"id":"mxeexeualtw2x4","name":"גבינות ללזניה","uses":1},{"id":"mxeexeua1ohjha","name":"שמנת 9%","uses":0}]},{"id":"mxeexeuar06pi1","name":"🚾 ניקיון ושירותים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxelpir9upsj1i","name":"נייר טואלט","uses":0},{"id":"mxelqflzs2ku3k","name":"נרות","uses":0},{"id":"mxelq3uyq0okmm","name":"חומר ניקוי רצפה רצפות","uses":0},{"id":"mxelpsyzdilci1","name":"אקונומיקה","uses":0},{"id":"mxelqc0d8isw3u","name":"נרות חימום","uses":0},{"id":"mxelpkkxfc3r4f","name":"נייר סופג","uses":0}]},{"id":"mxelrykcqyjcy9","name":"🧺כביסה וניקיון אסלות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaqyg2nl","name":"אבקת כביסה צבעונית","uses":0},{"id":"mxeexeuau35nrc","name":"אבקת כביסה לבנה","uses":0},{"id":"mxep6x904bhluk","name":"קפסולות אסלה","uses":0}]},{"id":"mxeexeuacxa3ca","name":"🍫🥐 אפייה ושוקולד","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua6p90wr","name":"שוקולד מריר טבליות","uses":0},{"id":"mxeexeua2i39wt","name":"שוקולד חלב טבליות","uses":0},{"id":"mxeexeuajrnkm3","name":"קינדר בואנו","uses":0},{"id":"mxeexeuac0tzlg","name":"קינדר דליס","uses":0}]},{"id":"mxeexeua5fo3iv","name":"מוצרי אפייה ואביזרי עזר למטבח","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua9rvq98","name":"נייר אפייה","uses":0},{"id":"mxeexeuakw6e7s","name":"נייר אלומיניום","uses":1},{"id":"mxeexeuatbjqxo","name":"תמצית וניל","uses":0},{"id":"mxeexeuax9tism","name":"קורנפלור","uses":0},{"id":"mxeexeuaz4cxox","name":"קקאו","uses":0}]},{"id":"mxeexeuas87ht7","name":"🥡 חד־פעמי ואריזה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaui2ycr","name":"כוסות קרטון","uses":1},{"id":"mxeexeua0xooml","name":"כוסות חד\"פ","uses":1},{"id":"mxeexeuapouou5","name":"קשיות","uses":0}]},{"id":"mxeexeuaotacg0","name":"🪥 היגיינה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuazk84bv","name":"משחת שיניים","uses":0},{"id":"mxeexeuaskq50c","name":"שמפו","uses":0},{"id":"mxeexeuav1mw1d","name":"מגבונים","uses":0},{"id":"mxeoo64guepjfn","name":"דאודורנט","uses":0},{"id":"mxeslk2ghbgrqd","name":"סבון קשה קוביות","uses":0},{"id":"mxeslqpshar43v","name":"ג׳ל גילוח","uses":0},{"id":"mxeslw1a0uydti","name":"מרכך","uses":0}]},{"id":"mxeexeuajajbpv","name":"🕎 עונתי / חגים","type":"מדף","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuavky981","name":"נרות חנוכה","uses":1}]},{"id":"mxeexeuav7sx3y","name":"🔚 קו קופה (אחרון)","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua71xf4m","name":"גלידה","uses":0},{"id":"mxeok656yv87c9","name":"בן וגריס גלידה","uses":0}]}];
 const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
-const APP_VERSION='v7';
+const APP_VERSION='v8';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -224,7 +233,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
 const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
-const norm=s=>String(s||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/["'״׳`\-–־.,()]/g,' ').replace(/\s+/g,' ').trim();
+// מנרמל לחיפוש: בלי ניקוד, אותיות סופיות, סימנים ואימוג'י (כדי ש"🍅 עגבניות" יימצא כמו "עגבניות")
+const norm=s=>String(s||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^\p{L}\p{N}%\s]/gu,' ').replace(/\s+/g,' ').trim();
 const secText=s=>(s.type?s.type+' ':'')+s.name;
 const secLabel=s=>(s.type?`<span class="badge">${esc(s.type)}</span>`:'')+esc(s.name);
 const moveIdx=(a,f,t)=>a.splice(t,0,a.splice(f,1)[0]);
@@ -252,10 +262,7 @@ async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{con
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 
 function buildSeed(){
-  const keys={};
-  const sections=SEED.map(s=>{const id=uid();if(s.key)keys[s.key]=id;return {id,name:s.name,type:s.type||'',mirrorOf:s.mirror||null,staging:/לשיבוץ/.test(s.name),items:s.items.map(n=>({id:uid(),name:n,uses:0}))};});
-  sections.forEach(s=>{if(s.mirrorOf)s.mirrorOf=keys[s.mirrorOf]||null;});
-  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections,list:[],collapsed:{}};
+  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections:clone(SEED_SECTIONS),list:[],meals:[],collapsed:{}};
 }
 async function load(){
   let a=null,b=null;
@@ -293,6 +300,7 @@ function sanitizeList(arr){
 function normalize(){
   state.sections=sanitizeSections(state.sections);
   state.list=sanitizeList(state.list);
+  state.meals=sanitizeMeals(state.meals);
   state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
   if(!state.stagingInit){state.sections.forEach(s=>{if(/לשיבוץ/.test(s.name))s.staging=true;});state.stagingInit=true;}
   const I=index();
@@ -304,6 +312,7 @@ function normalize(){
     if(e.pid){e.name=I.items.get(e.pid).it.name;}
     if(!e.pid&&!e.name)e.name='(פריט)';
   });
+  state.meals.forEach(m=>{m.items=[...new Set(m.items)].filter(p=>I.items.has(p));});
 }
 function index(){
   const items=new Map(),secs=new Map();
@@ -376,7 +385,16 @@ function undoLast(){
   selected.clear();selectMode=false;normalize();commit();toast('בוטל: '+h.label);
 }
 function commit(){save();renderAll();}
-function renderAll(){renderList();renderDB();renderBackup();renderNav();}
+function renderAll(){renderList();renderDB();renderMeals();renderBackup();renderNav();}
+/* פס פעולה תחתון משותף: בחירה ברשימה / במאגר / מאכלים */
+function renderBulk(){
+  let show=false,txt='',go='',no='סיום',goOn=false;
+  if(tab==='list'&&selectMode){show=true;txt=selected.size?`נבחרו ${selected.size}`:'מצב סימון · לוחצים על פריטים';go='העבר למחלקה…';goOn=selected.size>0;}
+  else if(tab==='db'&&dbSel){const s=state.sections.find(x=>x.id===dbSel.sid);show=true;txt=dbSel.ids.size?`נבחרו ${dbSel.ids.size}`:`סימון ב${s?s.name:''}`;go='העבר למחלקה…';goOn=dbSel.ids.size>0;}
+  else if(tab==='meals'&&mealSel.size){show=true;txt=`נבחרו ${mealSel.size} מאכלים`;go='המשך ←';no='נקה';goOn=true;}
+  $('#bulk').hidden=!show;document.body.classList.toggle('has-bulk',show);
+  $('#bulkTxt').textContent=txt;$('#bulkGo').textContent=go;$('#bulkGo').hidden=!goOn;$('#bulkClear').textContent=no;
+}
 
 /* ---------- חיפוש והשלמה אוטומטית ---------- */
 function search(raw){
@@ -475,17 +493,16 @@ function renderList(){
   rows.forEach(r=>{const k=I.secs.has(r.sid)?r.sid:'__none';if(!by.has(k))by.set(k,[]);by.get(k).push(r);});
   const sortf=(a,b)=>a.ord-b.ord;
   const live=new Set();
-  const rowH=(r,mir,sw)=>{if(sw)live.add(r.e.id);return `<div class="row${r.e.checked?' done':''}${sw?' swipe':''}${sw&&selected.has(r.e.id)?' sel':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;};
-  const swHint=`<span class="swhint">${selectMode?'לחיצה = בחירה · ⋯ = תפריט':'⋯ = בחירה לשיבוץ'}</span>`;
+  const rowH=(r,mir)=>{if(!r.e.checked)live.add(r.e.id);return `<div class="row${r.e.checked?' done':''}${!r.e.checked&&selected.has(r.e.id)?' sel':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;};
   let h='';
   const none=(by.get('__none')||[]).filter(r=>!r.e.checked).sort(sortf);
-  if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה${swHint}</div><div class="card">${none.map(r=>rowH(r,false,true)).join('')}</div></div>`;
+  if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה</div><div class="card">${none.map(r=>rowH(r)).join('')}</div></div>`;
   for(const s of state.sections){
     const own=(by.get(s.id)||[]).filter(r=>!r.e.checked).sort(sortf);
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
     const mir=ms?(by.get(s.mirrorOf)||[]).slice().sort(sortf):[];
     if(!own.length&&!mir.length)continue;
-    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}${s.staging?swHint:''}</div><div class="card">${own.map(r=>rowH(r,false,!!s.staging)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
+    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
   }
   const done=rows.filter(r=>r.e.checked).sort((a,b)=>b.e.checkedAt-a.e.checkedAt);
   if(done.length){const col=!!state.collapsed.__done;
@@ -497,10 +514,7 @@ function renderList(){
   [...selected].forEach(id=>{if(!live.has(id))selected.delete(id);});
   if(!live.size)selectMode=false;
   $('#list').classList.toggle('selmode',selectMode);
-  $('#bulkGo').hidden=!selected.size;
-  const showBulk=tab==='list'&&selectMode;
-  $('#bulk').hidden=!showBulk;document.body.classList.toggle('has-bulk',showBulk);
-  $('#bulkTxt').textContent=selected.size?`נבחרו ${selected.size}`:'מצב בחירה · לחץ על פריטים';
+  renderBulk();
   $('#undoBtn').hidden=!(tab==='list'&&hist.length);
   $('#count').textContent=tab==='list'&&left?`${left} נותרו`:'';
 }
@@ -509,7 +523,7 @@ function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;pushUnd
 function toggleSel(eid){if(!selectMode)selectMode=true;if(selected.has(eid))selected.delete(eid);else selected.add(eid);renderList();}
 async function bulkAssign(){
   const ids=[...selected].filter(id=>state.list.some(e=>e.id===id));if(!ids.length)return;
-  const sid=await pickSection(`לאיזו מחלקה לשבץ ${ids.length} פריטים?`);if(!sid)return;
+  const sid=await pickSection(`לאיזו מחלקה להעביר ${ids.length} פריטים?`);if(!sid)return;
   pushUndo(`שיבוץ ${ids.length} פריטים`);
   const t=state.sections.find(s=>s.id===sid);
   for(const id of ids){
@@ -518,21 +532,20 @@ async function bulkAssign(){
     if(loc)moveProduct(e.pid,sid);
     else{const ex=findDup(e.name);if(ex){moveProduct(ex.it.id,sid);e.pid=ex.it.id;}else{const it={id:uid(),name:e.name,uses:1};t.items.push(it);e.pid=it.id;}e.sid=null;}
   }
-  selected.clear();selectMode=false;commit();toast(`${ids.length} פריטים שובצו ב${secText(t)}`);
+  selected.clear();selectMode=false;commit();toast(`${ids.length} פריטים הועברו ל${secText(t)} (גם במאגר)`);
 }
 function clearDone(){const n=state.list.filter(e=>e.checked).length;if(!n)return;pushUndo(`ניקוי ${n} מסומנים`);const snap=clone(state);state.list=state.list.filter(e=>!e.checked);commit();toast(`נוקו ${n} פריטים מסומנים`,undoTo(snap));}
 async function rowMenu(eid){
   const e=state.list.find(x=>x.id===eid);if(!e)return;
   const I=index(),loc=e.pid&&I.items.get(e.pid),name=loc?loc.it.name:e.name;
-  const stg=!e.checked&&(!loc&&!index().secs.has(e.sid)||(loc&&loc.s.staging));
   const v=await sheet(name+(loc?' · '+secText(loc.s):''),[
-    ...(stg?[{label:selected.has(eid)?'☐ בטל בחירה לשיבוץ':'☑️ בחר לשיבוץ קבוצתי',value:'sel'}]:[]),
+    ...(!e.checked?[{label:selectMode&&selected.has(eid)?'☐ בטל את בחירת הפריט':'☑️ סמן פריטים להעברה למחלקה',value:'sel'}]:[]),
     {label:'✏️ כמות / הערה',value:'note'},
     {label:'↔️ '+(loc?'העבר למחלקה אחרת (מתעדכן גם במאגר)':'שבץ במחלקה (יישמר במאגר)'),value:'move'},
     {label:'📝 שינוי שם'+(loc?' (גם במאגר)':''),value:'rename'},
     {label:e.checked?'↩️ החזר לרשימה':'✔️ סמן כנקנה',value:'toggle'},
     {label:'🗑️ הסר מהרשימה',value:'del',danger:true}]);
-  if(v==='sel')toggleSel(eid);
+  if(v==='sel'){if(!selectMode)enterSelect(eid);else toggleSel(eid);}
   else if(v==='note'){const n=await ask('כמות / הערה · '+name,e.note,{allowEmpty:true,ph:'למשל 6 או “גדול”'});if(n!==null){pushUndo(`שינוי כמות “${name}”`);e.note=n;commit();}}
   else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${name}”?`,loc?loc.s.id:e.sid);if(!sid)return;pushUndo(`העברת “${name}”`);const snap=clone(state);
     if(loc)moveProduct(e.pid,sid);
@@ -544,11 +557,13 @@ async function rowMenu(eid){
 }
 async function listMenu(){
   const v=await sheet('רשימה',[
+    {label:'☑️ סמן פריטים להעברה למחלקה',value:'selmode',disabled:!state.list.some(e=>!e.checked)},
     {label:'📥 טען רשימת קניות מקובץ JSON',value:'load'},
     {label:'📤 שתף / העתק את הרשימה כטקסט',value:'share'},
     {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
     {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
-  if(v==='load')$('#listIn').click();
+  if(v==='selmode')enterSelect();
+  else if(v==='load')$('#listIn').click();
   else if(v==='share')shareList();
   else if(v==='clear')clearDone();
   else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
@@ -576,7 +591,9 @@ function deleteProduct(pid){
   const I=index(),loc=I.items.get(pid);if(!loc)return;
   loc.s.items.splice(loc.ii,1);
   state.list.forEach(e=>{if(e.pid===pid){e.pid=null;e.name=loc.it.name;e.sid=loc.s.id;}});
+  (state.meals||[]).forEach(m=>{m.items=m.items.filter(x=>x!==pid);});
 }
+let reorderMode=false,dbSel=null;
 function itHtml(it,inList){
   return `<div class="it" data-pid="${it.id}"><span class="drag" data-drag="it" aria-label="גרירה">⠿</span><span class="it-n">${esc(it.name)}${inList?'<span class="inl">ברשימה</span>':''}</span><button class="more" data-act="itmenu" type="button" aria-label="אפשרויות">⋯</button></div>`;
 }
@@ -585,19 +602,45 @@ function renderDB(){
   const inList=new Set(state.list.filter(e=>e.pid&&!e.checked).map(e=>e.pid));
   const allCol=state.sections.length&&state.sections.every(s=>state.collapsed[s.id]);
   $('#colAll').textContent=allCol?'פתח הכל':'כווץ הכל';
+  if(dbSel&&!I.secs.has(dbSel.sid))dbSel=null;
   const h=state.sections.map(s=>{
     const items=f?s.items.filter(it=>norm(it.name).includes(f)):s.items;
     if(f&&!items.length&&!norm(s.name).includes(f))return '';
-    const col=!f&&state.collapsed[s.id];
+    const ds=dbSel&&dbSel.sid===s.id;
+    const col=!f&&!ds&&state.collapsed[s.id];
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
-    return `<div class="sec${col?' col':''}" data-sid="${s.id}">
+    return `<div class="sec${col?' col':''}${ds?' dbsel':''}" data-sid="${s.id}">
       <div class="sec-h"><span class="drag" data-drag="sec" aria-label="גרירה">⠿</span>
         <button class="sec-t" data-act="toggle" type="button"><span class="chev">${col?'◂':'▾'}</span>${secLabel(s)} <span class="cnt">(${s.items.length})</span>${ms?`<span class="mir">🔗 מציג ברשימה גם פריטים מ${esc(secText(ms.s))}</span>`:''}</button>
         <button class="more" data-act="secmenu" type="button" aria-label="אפשרויות מחלקה">⋯</button></div>
-      <div class="sec-b"><div class="items">${items.map(it=>itHtml(it,inList.has(it.id))).join('')}</div>${!s.items.length?'<div class="emptysec">אין עדיין פריטים במחלקה</div>':''}
+      <div class="sec-b"><div class="items">${items.map(it=>ds?`<div class="it dsel${dbSel.ids.has(it.id)?' on':''}" data-pid="${it.id}"><span class="cb sq"></span><span class="it-n">${esc(it.name)}</span></div>`:itHtml(it,inList.has(it.id))).join('')}</div>${!s.items.length?'<div class="emptysec">אין עדיין פריטים במחלקה</div>':''}
         <form class="addit" data-sid="${s.id}"><input name="n" placeholder="＋ פריט חדש ב${esc(s.name)}" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">הוסף</button></form></div>
     </div>`;}).join('');
   $('#db').innerHTML=h||'<div class="empty">לא נמצא</div>';
+  $('#db').classList.toggle('reorder',reorderMode);$('#reoBar').hidden=!reorderMode;
+  renderBulk();
+}
+function setReorder(on){reorderMode=on;if(on)dbSel=null;renderDB();}
+function exitDbSel(){dbSel=null;renderDB();}
+async function dbBulkMove(){
+  if(!dbSel||!dbSel.ids.size)return;
+  const s=state.sections.find(x=>x.id===dbSel.sid);if(!s)return exitDbSel();
+  const ids=s.items.filter(it=>dbSel.ids.has(it.id)).map(it=>it.id);
+  const sid=await pickSection(`לאן להעביר ${ids.length} פריטים מ${secText(s)}?`,s.id);if(!sid)return;
+  const snap=clone(state);ids.forEach(p=>moveProduct(p,sid));
+  dbSel=null;commit();toast(`${ids.length} פריטים הועברו ל${secText(state.sections.find(x=>x.id===sid))}`,undoTo(snap));
+}
+async function dbMenu(){
+  const all=state.sections.length&&state.sections.every(s=>state.collapsed[s.id]);
+  const v=await sheet('מאגר',[
+    {label:reorderMode?'✅ יציאה ממצב ערוך סדר':'↕️ ערוך סדר',value:'reo'},
+    {label:'＋ מחלקה חדשה',value:'new'},
+    {label:'🔀 מיזוג מחלקות',value:'merge'},
+    {label:all?'פתח את כל המחלקות':'כווץ את כל המחלקות',value:'col'}]);
+  if(v==='reo')setReorder(!reorderMode);
+  else if(v==='new')newSection();
+  else if(v==='merge')mergeFlow(null);
+  else if(v==='col'){state.sections.forEach(s=>state.collapsed[s.id]=!all);commit();}
 }
 function findDup(name,exceptPid){const n=norm(name),I=index();for(const [pid,loc] of I.items)if(pid!==exceptPid&&norm(loc.it.name)===n)return loc;return null;}
 async function addItemToSection(sid,raw,input){
@@ -658,17 +701,17 @@ async function secMenu(sid){
   const s=state.sections.find(x=>x.id===sid);if(!s)return;const si=state.sections.indexOf(s);
   const v=await sheet(secText(s),[
     {label:'➕ הוסף פריטים',value:'add'},
+    {label:'☑️ סמן פריטים (להעברה יחד למחלקה אחרת)',value:'select',disabled:!s.items.length},
     {label:'📝 שינוי שם',value:'rename'},
     {label:'🏷️ סוג: '+(s.type||'ללא'),value:'type'},
     {label:'🔗 '+(s.mirrorOf?'שינוי / ביטול הצגת פריטים ממחלקה אחרת':'הצג כאן ברשימה גם פריטים ממחלקה אחרת'),value:'mirror'},
     {label:'⬆️ הזז למעלה',value:'up',disabled:si===0},
     {label:'⬇️ הזז למטה',value:'down',disabled:si===state.sections.length-1},
     {label:'🔀 מזג עם מחלקות אחרות',value:'merge'},
-    {label:(s.staging?'✓ ':'')+'🧩 מחלקת שיבוץ (החלקה לבחירה ברשימה)',value:'staging'},
     {label:'➕ מחלקה חדשה אחרי זו',value:'after'},
     {label:'🗑️ מחק מחלקה',value:'del',danger:true}]);
   if(v==='add')addItemsModal(sid);
-  else if(v==='staging'){s.staging=!s.staging;commit();toast(s.staging?'ברשימה אפשר להחליק על פריטי המחלקה כדי לבחור אותם':'בוטל');}
+  else if(v==='select'){reorderMode=false;dbSel={sid,ids:new Set()};state.collapsed[sid]=false;$('#dbq').value='';renderDB();toast('לוחצים על פריטים כדי לבחור אותם');}
   else if(v==='rename'){const n=await ask('שם המחלקה',s.name);if(n){s.name=n;commit();}}
   else if(v==='type'){const t=await sheet('סוג (מוצג לפני השם)',TYPES.map(t=>({label:(t===s.type?'✓ ':'')+(t||'ללא סוג'),value:t||'__none'})));if(t){s.type=t==='__none'?'':t;commit();}}
   else if(v==='mirror'){
@@ -756,6 +799,121 @@ function dragSort(e,el,cont,onStart,onEnd){
   window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
 
+/* ---------- טאב מאכלים ---------- */
+const mealSel=new Set();
+function sanitizeMeals(arr){
+  return (Array.isArray(arr)?arr:[]).filter(m=>m&&typeof m==='object').map(m=>({id:String(m.id||uid()),name:String(m.name||'מאכל'),items:(Array.isArray(m.items)?m.items:[]).map(String)}));
+}
+const storeOrder=I=>pid=>{const l=I.items.get(pid);return l?l.si*1e4+l.ii:1e9;};
+function renderMeals(){
+  const I=index();
+  [...mealSel].forEach(id=>{if(!state.meals.some(m=>m.id===id))mealSel.delete(id);});
+  const rows=state.meals.map(m=>{const n=m.items.filter(p=>I.items.has(p)).length;
+    return `<div class="meal${mealSel.has(m.id)?' on':''}" data-mid="${m.id}"><span class="cb sq"></span><span class="nm">${esc(m.name)}<small>${n?n+' מרכיבים':'אין עדיין מרכיבים'}</small></span><button class="more" data-act="mealmenu" type="button" aria-label="אפשרויות">⋯</button></div>`;}).join('');
+  $('#meals').innerHTML=`<button class="btn primary wide" type="button" data-act="newmeal">＋ מאכל חדש</button>
+    <p class="hint">מסמנים מאכל אחד או כמה ולוחצים “המשך”. אחר כך בוחרים אילו מהמרכיבים חסרים, והם נכנסים לרשימה.</p>
+    ${state.meals.length?`<div class="card">${rows}</div>`:'<div class="empty">עדיין אין מאכלים.<br>יוצרים מאכל ובוחרים לו מרכיבים מהמאגר.</div>'}`;
+  renderBulk();
+}
+function openScreen({title,sub='',search=false,searchExtra='',foot,onClose}){
+  const ov=document.createElement('div');ov.className='scr';
+  ov.innerHTML=`<div class="scr-h"><div class="scr-t"><h2>${esc(title)}</h2>${sub?`<small>${esc(sub)}</small>`:''}</div><button class="iconbtn" type="button" data-x aria-label="סגור">✕</button></div>${search?`<div class="scr-s"><input type="search" placeholder="🔍 חיפוש מוצר" autocomplete="off">${searchExtra}</div>`:''}<div class="scr-b"></div><div class="scr-f">${foot}</div>`;
+  document.body.appendChild(ov);document.body.classList.add('noscroll');
+  const close=()=>{ov.remove();document.body.classList.remove('noscroll');if(onClose)onClose();};
+  ov.querySelector('[data-x]').addEventListener('click',close);
+  return {ov,body:ov.querySelector('.scr-b'),input:ov.querySelector('.scr-s input'),close};
+}
+async function newMeal(){
+  const n=await ask('מאכל חדש','',{ph:'למשל: לזניה'});if(!n)return;
+  const m={id:uid(),name:n,items:[]};state.meals.push(m);commit();editMealItems(m.id);
+}
+async function mealMenu(mid){
+  const m=state.meals.find(x=>x.id===mid);if(!m)return;
+  const v=await sheet(m.name,[
+    {label:'🛒 בחר מרכיבים להוספה לרשימה',value:'use'},
+    {label:'🧾 עריכת מרכיבים',value:'edit'},
+    {label:'📝 שינוי שם',value:'rename'},
+    {label:'🗑️ מחק מאכל',value:'del',danger:true}]);
+  if(v==='use')openMealsCheck([mid]);
+  else if(v==='edit')editMealItems(mid);
+  else if(v==='rename'){const n=await ask('שם המאכל',m.name);if(n){m.name=n;commit();}}
+  else if(v==='del'){if(await confirmBox(`למחוק את “${m.name}”?`,'המאכל יימחק. המוצרים במאגר לא משתנים.','מחק',true)){const snap=clone(state);state.meals=state.meals.filter(x=>x!==m);mealSel.delete(mid);commit();toast('המאכל נמחק',undoTo(snap));}}
+}
+/* בחירת מרכיבים למאכל מתוך המאגר */
+function editMealItems(mid){
+  const m=state.meals.find(x=>x.id===mid);if(!m)return;
+  const sel=new Set(m.items.filter(p=>index().items.has(p)));
+  let onlySel=false,saved=false;
+  const S=openScreen({title:'מרכיבים · '+m.name,sub:'מסמנים את כל המרכיבים של המאכל מתוך המאגר',search:true,
+    searchExtra:'<button class="btn" type="button" data-only>רק מסומנים</button>',
+    foot:'<button class="qok" type="button" data-save>שמור</button>',onClose:()=>{if(!saved)renderAll();}});
+  const ok=S.ov.querySelector('[data-save]'),onlyB=S.ov.querySelector('[data-only]');
+  const upd=()=>{ok.textContent=`שמור · ${sel.size} מרכיבים`;};
+  const draw=()=>{
+    const raw=S.input.value.trim(),f=norm(raw),fs=f.replace(/ /g,'');let h='';
+    for(const s of state.sections){
+      const its=s.items.filter(it=>(!onlySel||sel.has(it.id))&&(!f||norm(it.name).includes(f)||norm(it.name).replace(/ /g,'').includes(fs)));
+      if(!its.length)continue;
+      h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${its.map(it=>`<div class="pk-row${sel.has(it.id)?' on':''}" data-pid="${it.id}"><span class="cb sq"></span><span class="nm">${esc(it.name)}</span></div>`).join('')}</div></div>`;
+    }
+    if(raw&&!findDup(raw))h=`<button class="btn wide" type="button" data-newp>＋ הוסף “${esc(raw)}” למאגר ולמאכל</button>`+h;
+    S.body.innerHTML=h||`<div class="empty">${onlySel?'עוד לא סומנו מרכיבים':'לא נמצא'}</div>`;
+  };
+  S.input.addEventListener('input',draw);
+  onlyB.addEventListener('click',()=>{onlySel=!onlySel;onlyB.classList.toggle('on',onlySel);draw();});
+  S.body.addEventListener('click',async e=>{
+    if(e.target.closest('[data-newp]')){
+      const name=S.input.value.trim();const sid=await pickSection(`לאיזו מחלקה להוסיף את “${name}”?`);if(!sid)return;
+      const it={id:uid(),name,uses:0};state.sections.find(x=>x.id===sid).items.push(it);sel.add(it.id);save();
+      S.input.value='';draw();upd();toast(`“${name}” נוסף למאגר`);return;
+    }
+    const r=e.target.closest('.pk-row');if(!r)return;const p=r.dataset.pid;
+    if(sel.has(p))sel.delete(p);else sel.add(p);r.classList.toggle('on',sel.has(p));upd();
+  });
+  ok.addEventListener('click',()=>{const o=storeOrder(index());m.items=[...sel].sort((a,b)=>o(a)-o(b));saved=true;S.close();commit();toast(`נשמרו ${sel.size} מרכיבים ל“${m.name}”`);});
+  draw();upd();
+}
+/* מאכלים נבחרים ← מה חסר ← לרשימה */
+function openMealsCheck(mids){
+  const I=index(),meals=state.meals.filter(m=>mids.includes(m.id));if(!meals.length)return;
+  const by=new Map();
+  meals.forEach(m=>m.items.forEach(p=>{if(!I.items.has(p))return;if(!by.has(p))by.set(p,[]);by.get(p).push(m.name);}));
+  const o=storeOrder(I),pids=[...by.keys()].sort((a,b)=>o(a)-o(b));
+  const inList=new Set(state.list.filter(e=>e.pid&&!e.checked).map(e=>e.pid));
+  const avail=pids.filter(p=>!inList.has(p));
+  const sel=new Set();
+  const S=openScreen({title:'מה חסר?',sub:meals.map(m=>m.name).join(' · '),foot:'<button class="qok" type="button" data-add></button>'});
+  const ok=S.ov.querySelector('[data-add]');
+  const upd=()=>{ok.textContent=sel.size?`הוסף ${sel.size} לרשימה`:'מסמנים מה חסר';};
+  if(!pids.length)S.body.innerHTML='<div class="empty">למאכלים האלה עוד אין מרכיבים.<br>מוסיפים דרך ⋯ ← עריכת מרכיבים.</div>';
+  else{
+    let h=avail.length?'<div class="pk-tools"><button class="linkbtn r" type="button" data-all>סמן הכל</button></div>':'',cur=null;
+    pids.forEach(p=>{const l=I.items.get(p);
+      if(l.s!==cur){if(cur)h+='</div></div>';cur=l.s;h+=`<div class="grp"><div class="grp-h">${secLabel(cur)}</div><div class="card">`;}
+      const dis=inList.has(p);
+      h+=`<div class="pk-row${dis?' dis':''}" data-pid="${p}"><span class="cb sq"></span><span class="nm">${esc(l.it.name)}${dis?'<span class="inl">✓ כבר ברשימה</span>':''}${meals.length>1?`<small>${esc(by.get(p).join(' · '))}</small>`:''}</span></div>`;
+    });
+    S.body.innerHTML=h+'</div></div>';
+  }
+  S.body.addEventListener('click',e=>{
+    const all=e.target.closest('[data-all]');
+    if(all){const every=avail.every(p=>sel.has(p));avail.forEach(p=>every?sel.delete(p):sel.add(p));
+      S.body.querySelectorAll('.pk-row:not(.dis)').forEach(r=>r.classList.toggle('on',sel.has(r.dataset.pid)));all.textContent=every?'סמן הכל':'נקה הכל';upd();return;}
+    const r=e.target.closest('.pk-row');if(!r||r.classList.contains('dis'))return;const p=r.dataset.pid;
+    if(sel.has(p))sel.delete(p);else sel.add(p);r.classList.toggle('on',sel.has(p));upd();
+  });
+  ok.addEventListener('click',()=>{
+    if(!sel.size)return toast('לא סומן אף מרכיב');
+    pushUndo(`הוספה מ${meals.map(m=>m.name).join(', ')}`);
+    let n=0;const I2=index();
+    pids.filter(p=>sel.has(p)).forEach(p=>{const l=I2.items.get(p);if(!l)return;l.it.uses=(l.it.uses||0)+1;
+      const ex=state.list.find(e=>e.pid===p);
+      if(ex){ex.checked=false;ex.checkedAt=0;}else state.list.push({id:uid(),pid:p,name:l.it.name,sid:null,note:'',checked:false,addedAt:Date.now(),checkedAt:0});n++;});
+    mealSel.clear();S.close();setTab('list');commit();toast(`נוספו ${n} פריטים לרשימה`);
+  });
+  upd();
+}
+
 /* ---------- גיבוי ---------- */
 const needsBackup=()=>state.list.length+state.sections.length>0&&(state.savedAt||0)>(state.lastBackupAt||0)&&Date.now()-(state.lastBackupAt||0)>3*864e5;
 async function saveFile(name,text){
@@ -769,7 +927,7 @@ async function saveFile(name,text){
 }
 async function doBackup(){
   const d=new Date();const name=`supermarket-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
-  const data={app:APP_ID,version:1,exportedAt:d.toISOString(),sections:state.sections,list:state.list};
+  const data={app:APP_ID,version:1,exportedAt:d.toISOString(),sections:state.sections,list:state.list,meals:state.meals};
   if(await saveFile(name,JSON.stringify(data,null,1))){state.lastBackupAt=Date.now();save();renderAll();toast('הגיבוי נשמר לקובץ');}
 }
 async function restoreFile(f){
@@ -777,11 +935,11 @@ async function restoreFile(f){
   if(!d||!Array.isArray(d.sections))return toast('זה לא קובץ גיבוי של האפליקציה');
   const n=d.sections.reduce((a,s)=>a+((s.items||[]).length),0);
   const v=await sheet(`גיבוי מ־${fmtDate(Date.parse(d.exportedAt))} · ${d.sections.length} מחלקות · ${n} פריטים · ${(d.list||[]).length} ברשימה`,[
-    {label:'♻️ שחזר הכל (מאגר + רשימה)',value:'all'},{label:'🗂️ שחזר רק את המאגר',value:'db'},{label:'🛒 שחזר רק את הרשימה',value:'list'}]);
+    {label:'♻️ שחזר הכל (מאגר + מאכלים + רשימה)',value:'all'},{label:'🗂️ שחזר רק את המאגר והמאכלים',value:'db'},{label:'🛒 שחזר רק את הרשימה',value:'list'}]);
   if(!v)return;
   if(!(await confirmBox('לשחזר?','המידע הנוכחי יוחלף במידע מהקובץ. אפשר לבטל מיד אחרי.','שחזר',true)))return;
   const snap=clone(state);
-  if(v!=='list')state.sections=sanitizeSections(d.sections);
+  if(v!=='list'){state.sections=sanitizeSections(d.sections);if(Array.isArray(d.meals))state.meals=sanitizeMeals(d.meals);}
   if(v!=='db')state.list=sanitizeList(d.list);
   normalize();commit();toast('שוחזר מהגיבוי',undoTo(snap));
 }
@@ -831,7 +989,7 @@ function renderBackup(){
   const nb=needsBackup();
   $('#backup').innerHTML=`
   <div class="bcard"><h3>💾 גיבוי לקובץ</h3>
-    <p>קובץ אחד שכולל את <b>המאגר המעודכן</b> (מחלקות, סדר, פריטים) ואת <b>הרשימה הנוכחית</b>.</p>
+    <p>קובץ אחד שכולל את <b>המאגר המעודכן</b> (מחלקות, סדר, פריטים), את <b>המאכלים</b> ואת <b>הרשימה הנוכחית</b>.</p>
     <p class="${state.lastBackupAt?(nb?'warn':'ok'):'warn'}">גיבוי אחרון: ${state.lastBackupAt?fmtDate(state.lastBackupAt):'עדיין לא בוצע'}${nb&&state.lastBackupAt?' · היו שינויים מאז':''}</p>
     <button class="btn primary wide" type="button" data-act="backup">⬇️ גבה עכשיו</button>
     <button class="btn wide" type="button" data-act="restore">⬆️ שחזר מקובץ גיבוי</button>
@@ -845,7 +1003,7 @@ function renderBackup(){
   <div class="bcard"><h3>📊 במאגר</h3><p>${state.sections.length} מחלקות · ${items} פריטים · ${state.list.filter(e=>!e.checked).length} פתוחים ברשימה</p>
     <button class="btn wide" type="button" data-act="loadlist">📥 טען רשימת קניות מקובץ JSON</button>
     <button class="btn wide" type="button" data-act="share">📤 שתף / העתק את הרשימה כטקסט</button></div>
-  <div class="bcard"><h3>⚠️ איפוס</h3><p>מחזיר את המאגר לחלוקה ההתחלתית ומרוקן את הרשימה. כדאי לגבות לפני.</p>
+  <div class="bcard"><h3>⚠️ איפוס</h3><p>מחזיר את המאגר לגרסת הבסיס (הגיבוי מ־8.12.2026) ומרוקן את הרשימה. המאכלים נשמרים. כדאי לגבות לפני.</p>
     <button class="btn danger wide" type="button" data-act="reset">איפוס למאגר ההתחלתי</button></div>`;
 }
 async function checkPersist(){
@@ -860,10 +1018,12 @@ function renderNav(){
 function setTab(t){
   tab=t;
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
-  $('#adder').hidden=t!=='list';$('#hmenu').style.visibility=t==='list'?'visible':'hidden';
-  $('#title').textContent={list:'רשימת קניות',db:'עריכת המאגר',backup:'גיבוי והגדרות'}[t];
+  $('#adder').hidden=t!=='list';$('#hmenu').style.visibility=(t==='list'||t==='db')?'visible':'hidden';
+  $('#title').textContent={list:'רשימת קניות',meals:'מאכלים',db:'עריכת המאגר',backup:'גיבוי והגדרות'}[t];
   if(t!=='list'){hist.forEach(h=>h.sections=null);selected.clear();selectMode=false;}
-  if(t==='db')renderDB();
+  if(t!=='db'){reorderMode=false;dbSel=null;}
+  if(t!=='meals')mealSel.clear();
+  renderDB();renderMeals();
   renderList();renderNav();window.scrollTo(0,0);
 }
 
@@ -891,8 +1051,8 @@ function bind(){
   ['pointerdown','mousedown'].forEach(ev=>qc.addEventListener(ev,e=>e.preventDefault()));
   qc.addEventListener('click',()=>{q.value='';q.focus();renderSugg();});
   $('#undoBtn').addEventListener('click',undoLast);
-  $('#bulkGo').addEventListener('click',bulkAssign);
-  $('#bulkClear').addEventListener('click',exitSelect);
+  $('#bulkGo').addEventListener('click',()=>tab==='db'?dbBulkMove():tab==='meals'?openMealsCheck([...mealSel]):bulkAssign());
+  $('#bulkClear').addEventListener('click',()=>{if(tab==='db')exitDbSel();else if(tab==='meals'){mealSel.clear();renderMeals();}else exitSelect();});
   let swallow=false;
   const list=$('#list');
   list.addEventListener('click',e=>{
@@ -900,12 +1060,13 @@ function bind(){
     const a=e.target.closest('[data-act]');
     if(a){if(a.dataset.act==='togdone'){state.collapsed.__done=!state.collapsed.__done;commit();}else if(a.dataset.act==='cleardone')clearDone();return;}
     const row=e.target.closest('.row');if(!row)return;
-    // בקבוצות שיבוץ: ⋯ נכנס למצב בחירה; בתוך המצב ⋯ פותח את התפריט הרגיל
-    if(e.target.closest('[data-menu]')){if(!selectMode&&row.classList.contains('swipe'))return enterSelect(row.dataset.eid);return rowMenu(row.dataset.eid);}
-    if(selectMode){if(row.classList.contains('swipe'))toggleSel(row.dataset.eid);return;}
+    if(e.target.closest('[data-menu]'))return rowMenu(row.dataset.eid);
+    // במצב סימון: לחיצה על פריט בוחרת אותו (לא מסמנת כנקנה)
+    if(selectMode){if(!row.classList.contains('done'))toggleSel(row.dataset.eid);return;}
     toggle(row.dataset.eid);
   });
-  $('#hmenu').addEventListener('click',listMenu);
+  $('#hmenu').addEventListener('click',()=>tab==='db'?dbMenu():listMenu());
+  $('#reoDone').addEventListener('click',()=>setReorder(false));
   $('#dbq').addEventListener('input',renderDB);
   $('#addSec').addEventListener('click',()=>newSection());
   $('#mergeBtn').addEventListener('click',()=>mergeFlow(null));
@@ -917,11 +1078,12 @@ function bind(){
     if(a&&a.dataset.act==='toggle'){if($('#dbq').value.trim())return;state.collapsed[sid]=!state.collapsed[sid];commit();return;}
     if(a&&a.dataset.act==='secmenu')return secMenu(sid);
     const it=e.target.closest('.it');
+    if(it&&it.classList.contains('dsel')){const p=it.dataset.pid;if(dbSel.ids.has(p))dbSel.ids.delete(p);else dbSel.ids.add(p);it.classList.toggle('on',dbSel.ids.has(p));renderBulk();return;}
     if(it&&(e.target.closest('[data-act=itmenu]')||e.target.closest('.it-n')))return itMenu(it.dataset.pid);
   });
   db.addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('.addit');if(f)addItemToSection(f.dataset.sid,f.n.value,f.n);});
   db.addEventListener('pointerdown',e=>{
-    const h=e.target.closest('[data-drag]');if(!h)return;
+    const h=e.target.closest('[data-drag]');if(!h||!reorderMode)return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if($('#dbq').value.trim()){e.preventDefault();toast('צריך לנקות את החיפוש כדי לגרור');return;}
     if(h.dataset.drag==='sec'){
@@ -932,13 +1094,19 @@ function bind(){
       dragSort(e,el,cont,null,(from,to)=>{if(from!==to&&to>=0){const s=state.sections.find(x=>x.id===sid);moveIdx(s.items,from,to);commit();}});
     }
   });
+  $('#meals').addEventListener('click',e=>{
+    if(e.target.closest('[data-act=newmeal]'))return newMeal();
+    const row=e.target.closest('.meal');if(!row)return;const mid=row.dataset.mid;
+    if(e.target.closest('[data-act=mealmenu]'))return mealMenu(mid);
+    if(mealSel.has(mid))mealSel.delete(mid);else mealSel.add(mid);renderMeals();
+  });
   $('#backup').addEventListener('click',async e=>{
     const a=e.target.closest('[data-act]');if(!a)return;
     if(a.dataset.act==='backup')doBackup();
     else if(a.dataset.act==='restore')$('#fileIn').click();
     else if(a.dataset.act==='share')shareList();
     else if(a.dataset.act==='loadlist')$('#listIn').click();
-    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס הכל?','המאגר יחזור לחלוקה ההתחלתית והרשימה תתרוקן.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt;state=buildSeed();state.lastBackupAt=keep;commit();toast('אופס',undoTo(snap));}}
+    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר יחזור לגרסת הבסיס (הגיבוי מ־8.12) והרשימה תתרוקן. המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;normalize();commit();toast('אופס',undoTo(snap));}}
   });
   $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f);});
   $('#listIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importListFile(f);});
