@@ -16,6 +16,7 @@
 :root{--bg:#f4f6f4;--card:#fff;--fg:#1c2421;--mut:#6b7671;--line:#e4e8e5;--acc:#1f7a4d;--acc2:#e6f2eb;--danger:#c0392b;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04)}
 @media (prefers-color-scheme:dark){:root{--bg:#111513;--card:#1a201d;--fg:#e8ece9;--mut:#93a09a;--line:#29312d;--acc:#3fb37a;--acc2:#1d3328;--danger:#ff6b5b;--sh:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 body.is-dragging{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -126,6 +127,23 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .sheet button:disabled{color:var(--mut);opacity:.5}
 .sheet button.danger{color:var(--danger)}
 .sheet button.cancel{text-align:center;font-weight:600;margin-top:8px;border-radius:12px;background:var(--bg);border:0}
+#q{padding-left:46px}
+.qclear{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:15px;display:grid;place-items:center;z-index:2}
+.undob{border:0;background:var(--acc2);color:var(--acc);font-weight:700;font-size:14px;border-radius:10px;padding:7px 11px}
+.row.swipe{touch-action:pan-y;transition:background .15s}
+.row.swiping{transition:none}
+.row.sel{background:var(--acc2);box-shadow:inset -5px 0 0 var(--acc)}
+.row.sel .nm::after{content:' · נבחר';font-size:12px;color:var(--acc);font-weight:700}
+.swhint{font-weight:400;font-size:11.5px;margin-inline-start:auto}
+#bulk{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:45;background:#222;color:#fff;border-radius:14px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:8px;font-size:15px}
+#bulk span{flex:1}
+#bulk button{border:0;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+#bulk .go{background:var(--acc);color:#fff}
+#bulk .no{background:transparent;color:#bbb}
+body.has-bulk{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+.addlog{margin-top:8px;font-size:14px;color:var(--mut);max-height:30vh;overflow:auto}
+.addlog div{padding:4px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:#222;color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:200;max-width:92vw;font-size:15px}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:none;border:0;color:#7ee2a8;font-weight:700;font-size:15px;padding:0}
@@ -133,9 +151,10 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 </head>
 <body>
 <header class="top">
-  <div class="hrow"><h1 id="title">רשימת קניות</h1><span id="count" class="count"></span><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
+  <div class="hrow"><h1 id="title">רשימת קניות</h1><span id="count" class="count"></span><button class="undob" id="undoBtn" type="button" hidden>↶ בטל</button><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
   <div class="adder" id="adder">
     <input id="q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" placeholder="מה צריך? (אפשר עם כמות: גזר 6)">
+    <button class="qclear" id="qclear" type="button" aria-label="נקה" hidden>✕</button>
     <div id="sugg" hidden></div>
   </div>
 </header>
@@ -158,6 +177,7 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
   <button type="button" data-tab="db"><span class="i">🗂️</span>מאגר</button>
   <button type="button" data-tab="backup"><span class="i">💾</span>גיבוי</button>
 </nav>
+<div id="bulk" hidden><span id="bulkTxt"></span><button class="no" type="button" id="bulkClear">נקה בחירה</button><button class="go" type="button" id="bulkGo">שבץ במחלקה…</button></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept="application/json,.json" hidden>
 <input type="file" id="listIn" accept="application/json,.json,text/plain" hidden>
@@ -228,9 +248,9 @@ async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{c
 
 function buildSeed(){
   const keys={};
-  const sections=SEED.map(s=>{const id=uid();if(s.key)keys[s.key]=id;return {id,name:s.name,type:s.type||'',mirrorOf:s.mirror||null,items:s.items.map(n=>({id:uid(),name:n,uses:0}))};});
+  const sections=SEED.map(s=>{const id=uid();if(s.key)keys[s.key]=id;return {id,name:s.name,type:s.type||'',mirrorOf:s.mirror||null,staging:/לשיבוץ/.test(s.name),items:s.items.map(n=>({id:uid(),name:n,uses:0}))};});
   sections.forEach(s=>{if(s.mirrorOf)s.mirrorOf=keys[s.mirrorOf]||null;});
-  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,sections,list:[],collapsed:{}};
+  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections,list:[],collapsed:{}};
 }
 async function load(){
   let a=null,b=null;
@@ -255,7 +275,7 @@ window.addEventListener('pagehide',flush);
 function sanitizeSections(arr){
   return (arr||[]).filter(s=>s&&typeof s==='object').map(s=>({
     id:String(s.id||uid()),name:String(s.name||'ללא שם'),type:TYPES.includes(s.type)?s.type:(s.type?String(s.type):''),
-    mirrorOf:s.mirrorOf||null,
+    mirrorOf:s.mirrorOf||null,staging:!!s.staging,
     items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0})).filter(it=>it.name)
   }));
 }
@@ -269,6 +289,7 @@ function normalize(){
   state.sections=sanitizeSections(state.sections);
   state.list=sanitizeList(state.list);
   state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
+  if(!state.stagingInit){state.sections.forEach(s=>{if(/לשיבוץ/.test(s.name))s.staging=true;});state.stagingInit=true;}
   const I=index();
   const byName=new Map();I.items.forEach((loc,pid)=>{const k=norm(loc.it.name);if(!byName.has(k))byName.set(k,pid);});
   state.sections.forEach(s=>{if(s.mirrorOf&&(!I.secs.has(s.mirrorOf)||s.mirrorOf===s.id))s.mirrorOf=null;});
@@ -337,6 +358,15 @@ const undoTo=snap=>()=>{state=snap;save();renderAll();toast('בוטל');};
 
 /* ---------- מצב ---------- */
 let state=null,tab='list',flashId=null,suggRes=[],persisted=null;
+/* היסטוריית ביטול לטאב הרשימה (לא נשמרת בין פתיחות) */
+let hist=[];
+const selected=new Set();
+function pushUndo(label){hist.push({label,list:clone(state.list),sections:clone(state.sections)});if(hist.length>40)hist.shift();}
+function undoLast(){
+  const h=hist.pop();if(!h)return;
+  state.list=h.list;if(h.sections)state.sections=h.sections;
+  selected.clear();normalize();commit();toast('בוטל: '+h.label);
+}
 function commit(){save();renderAll();}
 function renderAll(){renderList();renderDB();renderBackup();renderNav();}
 
@@ -355,6 +385,7 @@ function search(raw){
 }
 function renderSugg(){
   const q=$('#q'),box=$('#sugg');
+  $('#qclear').hidden=!q.value;
   if(!q.value.trim()||document.activeElement!==q){box.hidden=true;box.innerHTML='';suggRes=[];return;}
   const {name,note}=parseEntry(q.value);
   suggRes=search(q.value);
@@ -365,8 +396,9 @@ function renderSugg(){
     h+=`<button class="sg new" type="button">＋ הוסף “${esc(name)}”${note?` (${esc(note)})`:''} כפריט חדש</button>`;
   box.innerHTML=h;box.hidden=!h;
 }
-function addToList(pid,note=''){
+function addToList(pid,note='',noUndo=false){
   const I=index(),loc=I.items.get(pid);if(!loc)return;
+  if(!noUndo)pushUndo(`הוספת “${loc.it.name}”`);
   loc.it.uses=(loc.it.uses||0)+1;
   let e=state.list.find(x=>x.pid===pid);
   if(e){
@@ -418,7 +450,8 @@ async function newItemFlow(raw){
   if(!r){q.focus();return;}
   state.lastSid=r.sid;
   const s=state.sections.find(x=>x.id===r.sid);
-  if(r.save&&s){const it={id:uid(),name:r.n,uses:0};s.items.push(it);addToList(it.id,r.note);}
+  pushUndo(`הוספת “${r.n}”`);
+  if(r.save&&s){const it={id:uid(),name:r.n,uses:0};s.items.push(it);addToList(it.id,r.note,true);}
   else{const e={id:uid(),pid:null,name:r.n,sid:r.sid||null,note:r.note,checked:false,addedAt:Date.now(),checkedAt:0};state.list.push(e);flashId=e.id;commit();}
   q.value='';q.focus();renderSugg();
 }
@@ -433,16 +466,18 @@ function renderList(){
   const I=index(),rows=listRows(),by=new Map();
   rows.forEach(r=>{const k=I.secs.has(r.sid)?r.sid:'__none';if(!by.has(k))by.set(k,[]);by.get(k).push(r);});
   const sortf=(a,b)=>a.ord-b.ord;
-  const rowH=(r,mir)=>`<div class="row${r.e.checked?' done':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;
+  const live=new Set();
+  const rowH=(r,mir,sw)=>{if(sw)live.add(r.e.id);return `<div class="row${r.e.checked?' done':''}${sw?' swipe':''}${sw&&selected.has(r.e.id)?' sel':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;};
+  const swHint='<span class="swhint">החלקה שמאלה = בחירה לשיבוץ</span>';
   let h='';
   const none=(by.get('__none')||[]).filter(r=>!r.e.checked).sort(sortf);
-  if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה</div><div class="card">${none.map(r=>rowH(r)).join('')}</div></div>`;
+  if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה${swHint}</div><div class="card">${none.map(r=>rowH(r,false,true)).join('')}</div></div>`;
   for(const s of state.sections){
     const own=(by.get(s.id)||[]).filter(r=>!r.e.checked).sort(sortf);
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
     const mir=ms?(by.get(s.mirrorOf)||[]).slice().sort(sortf):[];
     if(!own.length&&!mir.length)continue;
-    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
+    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}${s.staging?swHint:''}</div><div class="card">${own.map(r=>rowH(r,false,!!s.staging)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
   }
   const done=rows.filter(r=>r.e.checked).sort((a,b)=>b.e.checkedAt-a.e.checkedAt);
   if(done.length){const col=!!state.collapsed.__done;
@@ -451,27 +486,50 @@ function renderList(){
   if(!rows.length)h=`<div class="empty">הרשימה ריקה.<br>מתחילים להקליד למעלה, וההצעות מגיעות מהמאגר.</div>`;
   else if(!left)h=`<div class="empty">🎉 הכל נקנה</div>`+h;
   $('#list').innerHTML=h;flashId=null;
+  [...selected].forEach(id=>{if(!live.has(id))selected.delete(id);});
+  const showBulk=tab==='list'&&selected.size>0;
+  $('#bulk').hidden=!showBulk;document.body.classList.toggle('has-bulk',showBulk);
+  $('#bulkTxt').textContent=`נבחרו ${selected.size}`;
+  $('#undoBtn').hidden=!(tab==='list'&&hist.length);
   $('#count').textContent=tab==='list'&&left?`${left} נותרו`:'';
 }
-function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;e.checked=!e.checked;e.checkedAt=e.checked?Date.now():0;commit();}
-function clearDone(){const n=state.list.filter(e=>e.checked).length;if(!n)return;const snap=clone(state);state.list=state.list.filter(e=>!e.checked);commit();toast(`נוקו ${n} פריטים מסומנים`,undoTo(snap));}
+function entryName(e){const loc=e.pid&&index().items.get(e.pid);return loc?loc.it.name:e.name;}
+function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;pushUndo(`${e.checked?'ביטול סימון':'סימון'} “${entryName(e)}”`);selected.delete(eid);e.checked=!e.checked;e.checkedAt=e.checked?Date.now():0;commit();}
+function toggleSel(eid){if(selected.has(eid))selected.delete(eid);else selected.add(eid);renderList();}
+async function bulkAssign(){
+  const ids=[...selected].filter(id=>state.list.some(e=>e.id===id));if(!ids.length)return;
+  const sid=await pickSection(`לאיזו מחלקה לשבץ ${ids.length} פריטים?`);if(!sid)return;
+  pushUndo(`שיבוץ ${ids.length} פריטים`);
+  const t=state.sections.find(s=>s.id===sid);
+  for(const id of ids){
+    const e=state.list.find(x=>x.id===id);if(!e)continue;
+    const loc=e.pid&&index().items.get(e.pid);
+    if(loc)moveProduct(e.pid,sid);
+    else{const ex=findDup(e.name);if(ex){moveProduct(ex.it.id,sid);e.pid=ex.it.id;}else{const it={id:uid(),name:e.name,uses:1};t.items.push(it);e.pid=it.id;}e.sid=null;}
+  }
+  selected.clear();commit();toast(`${ids.length} פריטים שובצו ב${secText(t)}`);
+}
+function clearDone(){const n=state.list.filter(e=>e.checked).length;if(!n)return;pushUndo(`ניקוי ${n} מסומנים`);const snap=clone(state);state.list=state.list.filter(e=>!e.checked);commit();toast(`נוקו ${n} פריטים מסומנים`,undoTo(snap));}
 async function rowMenu(eid){
   const e=state.list.find(x=>x.id===eid);if(!e)return;
   const I=index(),loc=e.pid&&I.items.get(e.pid),name=loc?loc.it.name:e.name;
+  const stg=!e.checked&&(!loc&&!index().secs.has(e.sid)||(loc&&loc.s.staging));
   const v=await sheet(name+(loc?' · '+secText(loc.s):''),[
+    ...(stg?[{label:selected.has(eid)?'☐ בטל בחירה לשיבוץ':'☑️ בחר לשיבוץ קבוצתי',value:'sel'}]:[]),
     {label:'✏️ כמות / הערה',value:'note'},
     {label:'↔️ '+(loc?'העבר למחלקה אחרת (מתעדכן גם במאגר)':'שבץ במחלקה (יישמר במאגר)'),value:'move'},
     {label:'📝 שינוי שם'+(loc?' (גם במאגר)':''),value:'rename'},
     {label:e.checked?'↩️ החזר לרשימה':'✔️ סמן כנקנה',value:'toggle'},
     {label:'🗑️ הסר מהרשימה',value:'del',danger:true}]);
-  if(v==='note'){const n=await ask('כמות / הערה · '+name,e.note,{allowEmpty:true,ph:'למשל 6 או “גדול”'});if(n!==null){e.note=n;commit();}}
-  else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${name}”?`,loc?loc.s.id:e.sid);if(!sid)return;const snap=clone(state);
+  if(v==='sel')toggleSel(eid);
+  else if(v==='note'){const n=await ask('כמות / הערה · '+name,e.note,{allowEmpty:true,ph:'למשל 6 או “גדול”'});if(n!==null){pushUndo(`שינוי כמות “${name}”`);e.note=n;commit();}}
+  else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${name}”?`,loc?loc.s.id:e.sid);if(!sid)return;pushUndo(`העברת “${name}”`);const snap=clone(state);
     if(loc)moveProduct(e.pid,sid);
     else{const ex=findDup(name);if(ex){moveProduct(ex.it.id,sid);e.pid=ex.it.id;}else{const it={id:uid(),name,uses:1};state.sections.find(s=>s.id===sid).items.push(it);e.pid=it.id;}e.sid=null;}
     commit();toast(`הועבר ל${secText(state.sections.find(s=>s.id===sid))}`,undoTo(snap));}
-  else if(v==='rename'){const n=await ask('שינוי שם',name);if(n){if(loc)loc.it.name=n;e.name=n;commit();}}
+  else if(v==='rename'){const n=await ask('שינוי שם',name);if(n){pushUndo(`שינוי שם “${name}”`);if(loc)loc.it.name=n;e.name=n;commit();}}
   else if(v==='toggle')toggle(eid);
-  else if(v==='del'){const snap=clone(state);state.list=state.list.filter(x=>x!==e);commit();toast(`“${name}” הוסר`,undoTo(snap));}
+  else if(v==='del'){pushUndo(`הסרת “${name}”`);const snap=clone(state);state.list=state.list.filter(x=>x!==e);commit();toast(`“${name}” הוסר`,undoTo(snap));}
 }
 async function listMenu(){
   const v=await sheet('רשימה',[
@@ -482,7 +540,7 @@ async function listMenu(){
   if(v==='load')$('#listIn').click();
   else if(v==='share')shareList();
   else if(v==='clear')clearDone();
-  else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
+  else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
 }
 function listText(){
   const I=index(),rows=listRows().filter(r=>!r.e.checked);const out=[];
@@ -566,18 +624,41 @@ async function itMenu(pid){
   else if(v==='del'){if(!(await confirmBox('למחוק מהמאגר?',`“${loc.it.name}” יימחק מהמאגר. אם הוא ברשימה הנוכחית, הוא יישאר בה.`,'מחק',true)))return;
     const snap=clone(state);deleteProduct(pid);commit();toast(`“${loc.it.name}” נמחק`,undoTo(snap));}
 }
+function addProductTo(sid,name){
+  const s=state.sections.find(x=>x.id===sid);if(!s)return '';
+  const dup=findDup(name);
+  if(dup&&dup.s===s)return `כבר קיים: ${dup.it.name}`;
+  if(dup){const from=secText(dup.s);moveProduct(dup.it.id,sid);return `↔️ הועבר לכאן: ${dup.it.name} (היה ב${from})`;}
+  s.items.push({id:uid(),name,uses:0});return `✓ נוסף: ${name}`;
+}
+async function addItemsModal(sid){
+  const s=state.sections.find(x=>x.id===sid);if(!s)return;
+  let changed=false;
+  await modal({title:`הוספת פריטים · ${secText(s)}`,
+    html:`<input name="v" placeholder="שם פריט ואז Enter, אחד אחרי השני" autocomplete="off" enterkeyhint="enter"><div class="addlog"></div>`,
+    buttons:[{label:'סיום',value:true},{label:'הוסף',primary:true,value:f=>{
+      const n=f.v.value.trim();if(!n){f.v.focus();return;}
+      const msg=addProductTo(sid,n);changed=true;save();
+      f.querySelector('.addlog').insertAdjacentHTML('afterbegin',`<div>${esc(msg)}</div>`);
+      f.v.value='';f.v.focus();return;}}]});
+  if(changed)renderAll();
+}
 async function secMenu(sid){
   const s=state.sections.find(x=>x.id===sid);if(!s)return;const si=state.sections.indexOf(s);
   const v=await sheet(secText(s),[
+    {label:'➕ הוסף פריטים',value:'add'},
     {label:'📝 שינוי שם',value:'rename'},
     {label:'🏷️ סוג: '+(s.type||'ללא'),value:'type'},
     {label:'🔗 '+(s.mirrorOf?'שינוי / ביטול הצגת פריטים ממחלקה אחרת':'הצג כאן ברשימה גם פריטים ממחלקה אחרת'),value:'mirror'},
     {label:'⬆️ הזז למעלה',value:'up',disabled:si===0},
     {label:'⬇️ הזז למטה',value:'down',disabled:si===state.sections.length-1},
     {label:'🔀 מזג עם מחלקות אחרות',value:'merge'},
+    {label:(s.staging?'✓ ':'')+'🧩 מחלקת שיבוץ (החלקה לבחירה ברשימה)',value:'staging'},
     {label:'➕ מחלקה חדשה אחרי זו',value:'after'},
     {label:'🗑️ מחק מחלקה',value:'del',danger:true}]);
-  if(v==='rename'){const n=await ask('שם המחלקה',s.name);if(n){s.name=n;commit();}}
+  if(v==='add')addItemsModal(sid);
+  else if(v==='staging'){s.staging=!s.staging;commit();toast(s.staging?'ברשימה אפשר להחליק על פריטי המחלקה כדי לבחור אותם':'בוטל');}
+  else if(v==='rename'){const n=await ask('שם המחלקה',s.name);if(n){s.name=n;commit();}}
   else if(v==='type'){const t=await sheet('סוג (מוצג לפני השם)',TYPES.map(t=>({label:(t===s.type?'✓ ':'')+(t||'ללא סוג'),value:t||'__none'})));if(t){s.type=t==='__none'?'':t;commit();}}
   else if(v==='mirror'){
     const t=await sheet('אילו פריטים להציג גם כאן? (הם יופיעו כאן ברשימה, ואם כבר סומנו, יופיעו מסומנים)',[{label:(s.mirrorOf?'':'✓ ')+'ללא',value:'__none'},...state.sections.filter(x=>x.id!==s.id).map(x=>({label:(x.id===s.mirrorOf?'✓ ':'')+secText(x),value:x.id}))]);
@@ -719,6 +800,7 @@ async function importListFile(f){
     if(!mode)return;
   }
   const snap=clone(state);
+  pushUndo('טעינת רשימה מקובץ');
   if(mode==='replace')state.list=[];
   const I=index(),byName=new Map();
   I.items.forEach((loc,pid)=>{const k=norm(loc.it.name);if(!byName.has(k))byName.set(k,loc);});
@@ -768,6 +850,7 @@ function setTab(t){
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
   $('#adder').hidden=t!=='list';$('#hmenu').style.visibility=t==='list'?'visible':'hidden';
   $('#title').textContent={list:'רשימת קניות',db:'עריכת המאגר',backup:'גיבוי והגדרות'}[t];
+  if(t!=='list'){hist.forEach(h=>h.sections=null);selected.clear();}
   if(t==='db')renderDB();
   renderList();renderNav();window.scrollTo(0,0);
 }
@@ -791,7 +874,41 @@ function bind(){
     const mb=e.target.closest('.sg-main');if(mb){const r=suggRes[+mb.dataset.i];if(r)pickSugg(r);return;}
     const nb=e.target.closest('.sg.new');if(nb)newItemFlow(q.value);
   });
-  $('#list').addEventListener('click',e=>{
+  // כפתור ניקוי: מנקה את השדה ומשאיר עליו את הפוקוס (המקלדת נשארת פתוחה)
+  const qc=$('#qclear');
+  ['pointerdown','mousedown'].forEach(ev=>qc.addEventListener(ev,e=>e.preventDefault()));
+  qc.addEventListener('click',()=>{q.value='';q.focus();renderSugg();});
+  $('#undoBtn').addEventListener('click',undoLast);
+  $('#bulkGo').addEventListener('click',bulkAssign);
+  $('#bulkClear').addEventListener('click',()=>{selected.clear();renderList();});
+  // החלקה מימין לשמאל על פריט בקבוצת שיבוץ = בחירה
+  let sw=null,swallow=false;
+  const list=$('#list');
+  list.addEventListener('pointerdown',e=>{
+    const row=e.target.closest('.row.swipe');if(!row||e.target.closest('[data-menu]'))return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    sw={row,x:e.clientX,y:e.clientY,id:e.pointerId,active:false,dx:0};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+    if(!sw.active){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){sw=null;return;}
+      if(Math.abs(dx)>10){sw.active=true;sw.row.classList.add('swiping');}
+    }
+    if(sw.active){sw.dx=dx;sw.row.style.transform=`translateX(${Math.max(-120,Math.min(0,dx))}px)`;}
+  },{passive:true});
+  const swEnd=e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const s0=sw;sw=null;
+    if(!s0.active)return;
+    s0.row.style.transform='';s0.row.classList.remove('swiping');
+    swallow=true;setTimeout(()=>swallow=false,400);
+    if(e.type==='pointerup'&&s0.dx<-55)toggleSel(s0.row.dataset.eid);
+  };
+  window.addEventListener('pointerup',swEnd);window.addEventListener('pointercancel',swEnd);
+  list.addEventListener('click',e=>{
+    if(swallow){swallow=false;return;}
     const a=e.target.closest('[data-act]');
     if(a){if(a.dataset.act==='togdone'){state.collapsed.__done=!state.collapsed.__done;commit();}else if(a.dataset.act==='cleardone')clearDone();return;}
     const row=e.target.closest('.row');if(!row)return;

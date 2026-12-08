@@ -1,6 +1,6 @@
 // מאפשר לאפליקציה לעבוד גם בלי קליטה בסופר.
 // אחרי עדכון קבצים בגיט, כדאי להעלות את מספר הגרסה כאן.
-const CACHE = 'supermarket-v2';
+const CACHE = 'supermarket-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
