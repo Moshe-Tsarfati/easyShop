@@ -214,7 +214,7 @@ const SEED=[
  {name:'🧊 גלידות',type:'',items:['גלידה']}
 ];
 const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
-const APP_VERSION='v6';
+const APP_VERSION='v7';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -476,7 +476,7 @@ function renderList(){
   const sortf=(a,b)=>a.ord-b.ord;
   const live=new Set();
   const rowH=(r,mir,sw)=>{if(sw)live.add(r.e.id);return `<div class="row${r.e.checked?' done':''}${sw?' swipe':''}${sw&&selected.has(r.e.id)?' sel':''}${!mir&&r.e.id===flashId?' flash':''}" data-eid="${r.e.id}"><span class="cb"></span><span class="nm">${esc(r.name)}${r.e.note?`<span class="note">${esc(r.e.note)}</span>`:''}</span><button class="more" data-menu="1" type="button" aria-label="אפשרויות">⋯</button></div>`;};
-  const swHint=`<span class="swhint">${selectMode?'לחיצה = בחירה':'לחיצה ארוכה = בחירה לשיבוץ'}</span>`;
+  const swHint=`<span class="swhint">${selectMode?'לחיצה = בחירה · ⋯ = תפריט':'⋯ = בחירה לשיבוץ'}</span>`;
   let h='';
   const none=(by.get('__none')||[]).filter(r=>!r.e.checked).sort(sortf);
   if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה${swHint}</div><div class="card">${none.map(r=>rowH(r,false,true)).join('')}</div></div>`;
@@ -893,36 +893,15 @@ function bind(){
   $('#undoBtn').addEventListener('click',undoLast);
   $('#bulkGo').addEventListener('click',bulkAssign);
   $('#bulkClear').addEventListener('click',exitSelect);
-  // לחיצה ארוכה על פריט בקבוצת שיבוץ = כניסה למצב בחירה
-  let lp=null,swallow=false;
+  let swallow=false;
   const list=$('#list');
-  const lpStart=(row,x,y)=>{
-    lpCancel();
-    lp={row,x,y,t:setTimeout(()=>{if(!lp)return;lp.fired=true;swallow=true;enterSelect(row.dataset.eid);},450)};
-  };
-  const lpMove=(x,y)=>{if(lp&&!lp.fired&&(Math.abs(x-lp.x)>10||Math.abs(y-lp.y)>10))lpCancel();};
-  function lpCancel(){if(lp){clearTimeout(lp.t);lp=null;}}
-  list.addEventListener('touchstart',e=>{
-    const row=e.target.closest('.row.swipe');if(!row||e.target.closest('[data-menu]')||e.touches.length>1)return;
-    const t=e.touches[0];lpStart(row,t.clientX,t.clientY);
-  },{passive:true});
-  list.addEventListener('touchmove',e=>{const t=e.touches[0];lpMove(t.clientX,t.clientY);},{passive:true});
-  list.addEventListener('touchend',e=>{if(lp&&lp.fired){if(e.cancelable)e.preventDefault();setTimeout(()=>swallow=false,400);}lpCancel();},{passive:false});
-  list.addEventListener('touchcancel',lpCancel);
-  list.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='mouse'||e.button!==0)return;
-    const row=e.target.closest('.row.swipe');if(!row||e.target.closest('[data-menu]'))return;
-    lpStart(row,e.clientX,e.clientY);
-  });
-  window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')lpMove(e.clientX,e.clientY);});
-  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){if(lp&&lp.fired)setTimeout(()=>swallow=false,400);lpCancel();}});
-  list.addEventListener('contextmenu',e=>{if(e.target.closest('.row.swipe'))e.preventDefault();});
   list.addEventListener('click',e=>{
     if(swallow){swallow=false;return;}
     const a=e.target.closest('[data-act]');
     if(a){if(a.dataset.act==='togdone'){state.collapsed.__done=!state.collapsed.__done;commit();}else if(a.dataset.act==='cleardone')clearDone();return;}
     const row=e.target.closest('.row');if(!row)return;
-    if(e.target.closest('[data-menu]'))return rowMenu(row.dataset.eid);
+    // בקבוצות שיבוץ: ⋯ נכנס למצב בחירה; בתוך המצב ⋯ פותח את התפריט הרגיל
+    if(e.target.closest('[data-menu]')){if(!selectMode&&row.classList.contains('swipe'))return enterSelect(row.dataset.eid);return rowMenu(row.dataset.eid);}
     if(selectMode){if(row.classList.contains('swipe'))toggleSel(row.dataset.eid);return;}
     toggle(row.dataset.eid);
   });
