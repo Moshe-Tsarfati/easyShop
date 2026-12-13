@@ -128,6 +128,13 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .sheet button.danger{color:var(--danger)}
 .sheet button.cancel{text-align:center;font-weight:600;margin-top:8px;border-radius:12px;background:var(--bg);border:0}
 #q{padding-left:46px}
+.srch{position:relative;margin:10px 0 0}
+#mealq{width:100%;font-size:17px;padding:12px 14px;padding-left:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);outline:none;-webkit-appearance:none}
+#mealq:focus{border-color:var(--acc)}
+.pk-row .qc{display:flex;align-items:center;gap:6px;flex:none}
+.pk-row .qc button{width:34px;height:34px;border:0;border-radius:9px;background:var(--card);color:var(--acc);font-size:20px;font-weight:700;line-height:1;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.pk-row .qc b{min-width:34px;text-align:center;font-size:16px;background:var(--acc);color:#fff;border-radius:9px;padding:6px 6px}
+.pk-row .have{display:inline-block;margin-inline-start:6px;font-size:12px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:6px;padding:1px 7px}
 .ver{font-size:11px;font-weight:400;color:var(--mut);vertical-align:middle}
 .qclear{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:15px;display:grid;place-items:center;z-index:2}
 .undob{border:0;background:var(--acc2);color:var(--acc);font-weight:700;font-size:14px;border-radius:10px;padding:7px 11px}
@@ -205,7 +212,12 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
     <div id="reoBar" class="reobar" hidden><span>↕️ מצב ערוך סדר: גוררים את ⠿</span><button class="btn primary" type="button" id="reoDone">סיום</button></div>
     <div id="db"></div>
   </section>
-  <section id="tab-meals" class="tab"><div id="meals"></div></section>
+  <section id="tab-meals" class="tab">
+    <button class="btn primary wide" type="button" id="newMealBtn">＋ מאכל חדש</button>
+    <div class="srch"><input id="mealq" type="text" placeholder="🔍 חיפוש מאכל" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="qclear" type="button" id="mealqClr" aria-label="נקה" hidden>✕</button></div>
+    <p class="hint">מסמנים מאכל אחד או כמה ולוחצים “המשך”. אחר כך בוחרים אילו מהמרכיבים חסרים ובאיזו כמות, והם נכנסים לרשימה.</p>
+    <div id="meals"></div>
+  </section>
   <section id="tab-backup" class="tab"><div id="backup"></div></section>
 </main>
 <nav class="tabs">
@@ -221,10 +233,11 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 <script>
 'use strict';
 /* ---------- נתונים התחלתיים ---------- */
-/* מאגר הבסיס: הגיבוי מ־8.12.2026 (לשם חוזר “איפוס למאגר ההתחלתי”) */
-const SEED_SECTIONS=[{"id":"mxeexeuazo3525","name":"⚠️ לשיבוץ (לא הופיעו ברשימה המעודכנת)","type":"","mirrorOf":null,"staging":false,"items":[]},{"id":"mxejxh3bc9v4cg","name":"כניסה","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxejwh604xw6oa","name":"מגבוני ניקוי כללי אקונומיקה","uses":1}]},{"id":"mxeexeuawzaqel","name":"🥬 ירקות ופירות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaxf7upt","name":"פטרוזיליה 🌿","uses":1},{"id":"mxeexeuaxd5x9t","name":"בזיליקום 🌿","uses":1},{"id":"mxeexeuaihtnqy","name":"🌿 כוסברה","uses":1},{"id":"mxefjhnlosftdc","name":"נענע 🌿","uses":0},{"id":"mxeexeuaweon43","name":"🍅 עגבניות","uses":6},{"id":"mxeexeuaiqa1en","name":"🥒 מלפפונים","uses":1},{"id":"mxeexeuaxr47di","name":"גמבה אדומה","uses":1},{"id":"mxeexeuafexr1b","name":"פלפל חריף 🌶️","uses":0},{"id":"mxeexeuagvpdrt","name":"קישוא","uses":1},{"id":"mxeexeuar9kztz","name":"🍆 חציל","uses":1},{"id":"mxeexeuaffcgl6","name":"🥕 גזר","uses":1},{"id":"mxeexeuasny0sv","name":"כרוב 🥬","uses":1},{"id":"mxeexeua8r05po","name":"בצל לבן 🧅","uses":1},{"id":"mxefhqzjmx21ws","name":"חסה 🥬","uses":0},{"id":"mxeexeua1p0vj0","name":"בצל סגול","uses":1},{"id":"mxeexeua3qtry8","name":"שום 🧄","uses":0},{"id":"mxeexeuaoj0waf","name":"🥔 תפוח אדמה","uses":1},{"id":"mxeexeuazme6a8","name":"🍌 בננות","uses":1},{"id":"mxeexeuajf6yud","name":"🍊 תפוזים","uses":0},{"id":"mxeexeuap1c0sm","name":"🍇 ענבים","uses":0},{"id":"mxefl23yjyr12z","name":"תפוחים 🍏","uses":0},{"id":"mxep50r1n5obkc","name":"מנגו 🥭","uses":0},{"id":"mxepbqh41n5ipi","name":"🍒 דובדבנים","uses":0},{"id":"mxepbtoixx5g3i","name":"לימון 🍋","uses":0},{"id":"mxepca9b1x04q7","name":"🍑 אפרסקים","uses":0},{"id":"mxepcdxsko2vj3","name":"תות 🍓","uses":0},{"id":"mxepckf6yhf8j2","name":"🥝 קיווי","uses":0},{"id":"mxepcqaoxt4c7q","name":"🥥 קוקוס","uses":0},{"id":"mxepcxtng62oov","name":"אבוקדו 🥑","uses":0},{"id":"mxepd6xx16bmyi","name":"🍠 בטטה","uses":0},{"id":"mxepddo3d0tg5s","name":"🍍 אננס","uses":0}]},{"id":"mxeexeua85cri3","name":"🥤 שתייה","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua2n99lk","name":"ספרייט זירו","uses":1},{"id":"mxeexeuac6fp7b","name":"ספרייט רגיל","uses":1},{"id":"mxeexeua6bbwmp","name":"מים בטעמים אבטיח","uses":1},{"id":"mxeexeuaz6gqdx","name":"איילנד גויאבה","uses":1},{"id":"mxeexeua4ylucu","name":"מיץ פירות","uses":0},{"id":"mxeexeua4fuaxa","name":"מיץ שזיפים","uses":0},{"id":"mxeexeuaf1q46i","name":"מיץ חמוציות","uses":0},{"id":"mxeexeuappnpnx","name":"קולה","uses":0},{"id":"mxeexeua688ing","name":"מיץ ענבים","uses":0},{"id":"mxeexeuasolwpe","name":"פאנטה","uses":0}]},{"id":"mxeexeua36wgoo","name":"🍞 לחמים","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuatqbwfh","name":"לחם אמריקאי","uses":2},{"id":"mxeexeuadzvb92","name":"לחם שיפון","uses":0},{"id":"mxeexeua1zkn9x","name":"בגט","uses":0},{"id":"mxeexeuavm19ug","name":"לחם אחיד","uses":0},{"id":"mxep7lgchjwta4","name":"לחם כוסמין","uses":0},{"id":"mxep7o1ukppb4u","name":"לחם מחמצת","uses":0}]},{"id":"mxeexeuak9cg1t","name":"🌶️ תבלינים","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuablooom","name":"פפריקה מתוקה","uses":1},{"id":"mxeexeuauttlqr","name":"אבקת שום","uses":1},{"id":"mxeexeuajiul66","name":"פלפל שחור","uses":0},{"id":"mxeexeua3kasbd","name":"כוסברה טחונה","uses":0},{"id":"mxeexeualclpuh","name":"תבלין שווארמה","uses":0},{"id":"mxeexeualsfqfj","name":"תבלין פרגיות","uses":0},{"id":"mxeexeuaa7bjtr","name":"עלי דפנה","uses":0},{"id":"mxeexeuaseo0e7","name":"קינמון","uses":0},{"id":"mxep7wl02yneqx","name":"תבלין קציצות","uses":0},{"id":"mxep81633kdyak","name":"תבלין על האש","uses":0}]},{"id":"mxeexeua0ikvnq","name":"🥂 תבלינים במשקל + זיתים + אלכוהול שאינו יין + מים + פיצוחים","type":"אזור","mirrorOf":"mxeexeuak9cg1t","staging":false,"items":[{"id":"mxeexeuakklxau","name":"בירה","uses":1},{"id":"mxeexeua1rfuhu","name":"אקסל","uses":0},{"id":"mxeexeua2mtake","name":"בריזר","uses":0},{"id":"mxeexeua87sudw","name":"קוקטיילים","uses":0},{"id":"mxeexeua9jg9hu","name":"זיתי קלמטה","uses":0},{"id":"mxeexeuazxk6qh","name":"זיתים אחרים במשקל","uses":0},{"id":"mxekhro7rqlh4i","name":"שישייה מים קטן","uses":0},{"id":"mxekhnfx5hywwp","name":"שישיות מים - שישיית מים","uses":0},{"id":"mxekkwfbglfvgk","name":"קשיו","uses":0},{"id":"mxekl21nhhotzp","name":"פקאן","uses":0},{"id":"mxeklapi3kvnof","name":"אגוזי מלך","uses":0},{"id":"mxeklc64e9qesa","name":"בוטנים","uses":0},{"id":"mxeklijan2535p","name":"פיסטוקים","uses":0},{"id":"mxekln5chnzjrr","name":"פיצוחים","uses":0}]},{"id":"mxeknqg28iil20","name":"🧘🏼‍♀️ מוצרי בריאות + קורנפלקס","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeko0pw31u2f4","name":"שוקו אלפרו","uses":0},{"id":"mxeko5icx11ses","name":"חלב שיבולת אלפרו","uses":0},{"id":"mxekoaznjo69mx","name":"חלב צמחי אורני","uses":0},{"id":"mxekohhnygihbn","name":"שמן קוקוס","uses":0},{"id":"mxekosa7263d8q","name":"מי קוקוס","uses":0},{"id":"mxekp46r9iyp93","name":"קראנצ שוקולד קורנפלקס","uses":0},{"id":"mxekpb869fnayo","name":"סיני מיני קינמון קורנפלקס","uses":0},{"id":"mxekpj3fcs81q5","name":"קורנפלקס תלמה צהוב","uses":0},{"id":"mxekpn10ndmz79","name":"קורנפלקס תלמה דבש","uses":0},{"id":"mxekpuzgbd32vf","name":"טריקס","uses":0},{"id":"mxekpxyhejkr3b","name":"קורנפלקס כללי","uses":0},{"id":"mxeexeuaqsfse9","name":"גרנולה שוקולד","uses":0}]},{"id":"mxeexeuaflripo","name":"🥫 שימורים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuay2cvod","name":"רסק עגבניות","uses":1},{"id":"mxeexeuajt1kr0","name":"פולפה עגבניות","uses":1},{"id":"mxeexeua0730r4","name":"עגבניות מרוסקות","uses":0},{"id":"mxeexeua30ncvu","name":"טונה","uses":0},{"id":"mxeexeua25g38r","name":"דגים בשימורים (סרדין, מקרל)","uses":0},{"id":"mxep5g4oykruwt","name":"תירס 🌽 שימורים","uses":0},{"id":"mxep5ok74ekbla","name":"שעועית ברוטב עגבניות","uses":0}]},{"id":"mxekw2vwl5wrj8","name":"🧂 קמח-סוכר-מלח + שמנים + לימון + רטבים + קטניות","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaa4du5x","name":"קמח מנופה","uses":2},{"id":"mxepfunmtxrfd7","name":"קמח","uses":0},{"id":"mxeexeua6gct1m","name":"סוכר","uses":3},{"id":"mxepg7rmzu5dlc","name":"מלח","uses":0},{"id":"mxeexeuatutjil","name":"מיץ לימון","uses":1},{"id":"mxeexeuazo8fto","name":"שמן זית","uses":0},{"id":"mxeexeua0dr192","name":"שמן סויה","uses":0},{"id":"mxekxkxqjukryp","name":"שמן קנולה","uses":0},{"id":"mxel03s8uig898","name":"רוטב סויה","uses":0},{"id":"mxel0c1filscad","name":"רוטב צ׳ילי","uses":0},{"id":"mxeexeuameiwkr","name":"רוטב פיצה בקבוק","uses":0},{"id":"mxel0jdhn6sd7l","name":"רוטב ברביקיו","uses":0},{"id":"mxeexeuaisrxr9","name":"אורז","uses":1},{"id":"mxeexeua7jngl2","name":"עדשים","uses":0},{"id":"mxeexeua72fhlv","name":"חומוס (גרגירים)","uses":0},{"id":"mxep68os6aa6wm","name":"שמן אבוקדו","uses":0}]},{"id":"mxeexeuaximv49","name":"🍝 פסטה - סיני ויפני - פירורי לחם - מרקים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaot4ebu","name":"פסטות","uses":0},{"id":"mxeexeuam6a8et","name":"דפי לזניה","uses":1},{"id":"mxeexeuak4mntm","name":"פירורי לחם","uses":1},{"id":"mxel5mxtgg2iiu","name":"אבקת מרק","uses":0},{"id":"mxeexeua4s2zs9","name":"אבקת מרק ביחידות","uses":1},{"id":"mxeexeua9pnv9l","name":"קרוטונים","uses":1},{"id":"mxeexeua4nq588","name":"שקדי מרק","uses":0},{"id":"mxepgt8r9r3ag0","name":"מחית קארי","uses":0},{"id":"mxepgy4y0bp55x","name":"קרם קוקוס","uses":0}]},{"id":"mxeexeuamwky2n","name":"☕️ קפה תה ומוצרי שוקולד","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuae4g3b1","name":"עד חצות","uses":0},{"id":"mxeexeuahrzxjy","name":"טורטינה","uses":0},{"id":"mxeexeuapsma1v","name":"פתי בר","uses":1},{"id":"mxeexeuagv408n","name":"קפה שחור","uses":1},{"id":"mxeexeuabo65nj","name":"קפסולות קפה","uses":0},{"id":"mxeexeuawpzqcg","name":"קפסולות שוקולטה","uses":0},{"id":"mxela3w7pkwyqi","name":"תה","uses":0},{"id":"mxela5x5nck4r7","name":"תיונים","uses":0}]},{"id":"mxeexeuabey0fl","name":"❄️ מקפיאים פרונט + נקניקים","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeolf2zgblm1i","name":"פסטרמה","uses":0},{"id":"mxepejnxuzyc0u","name":"קבנוס","uses":0}]},{"id":"mxeexeuabzs8yy","name":"🥩 בשר ועוף","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua4svqf7","name":"חזה עוף","uses":0},{"id":"mxeexeuaz6zje3","name":"פרגיות","uses":0},{"id":"mxeexeuafrqxbl","name":"סטייקים","uses":1},{"id":"mxeexeuak4znzu","name":"בשר טחון","uses":1},{"id":"mxeexeua39er39","name":"אסאדו","uses":0},{"id":"mxeexeuabeyvo7","name":"כנפיים","uses":0},{"id":"mxeexeuadgi39x","name":"שומן בקר","uses":1},{"id":"mxeo9uf3pd6kvy","name":"בשר הודו","uses":0},{"id":"mxeoa3ijv562c5","name":"כתף בקר צלי מספר 5","uses":0},{"id":"mxep4qu56l8phe","name":"צלעות כבש","uses":0},{"id":"mxepajc5s0jpid","name":"בשר מספר 8","uses":0}]},{"id":"mxeexeuabv98hi","name":"🐟 דגים + ביצים 🥚","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuarkxgyw","name":"סלמון","uses":0},{"id":"mxeexeua757jz5","name":"מושט","uses":0},{"id":"mxelli8kyjuvu8","name":"בזיליקום קפוא","uses":0},{"id":"mxeexeuad10bgg","name":"ביצים","uses":0},{"id":"mxeomqok92es5l","name":"חומוס","uses":0},{"id":"mxeomsh2n92q52","name":"מטבוחה","uses":0},{"id":"mxeomx2homk8bn","name":"ממרח חצילים","uses":0},{"id":"mxelkrknz897ft","name":"דגים כבושים מקרר","uses":0},{"id":"mxelkwkvyr3r51","name":"דגים מומלחים מקרר","uses":0}]},{"id":"mxeexeuac1b4xr","name":"🥛מקררים חלבי","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeoel80gw4osk","name":"ביצים (עותק)","uses":0},{"id":"mxelnsgqwoalaq","name":"חלב צמחי תנובה","uses":0},{"id":"mxelnvmi1etrqg","name":"גבינות טבעוניות","uses":0},{"id":"mxelo1tvqynelo","name":"מעדנים פרווה","uses":0},{"id":"mxelnkmo3mvsdx","name":"חלב","uses":0},{"id":"mxeexeuaqtdf0f","name":"חלב מועשר","uses":0},{"id":"mxeloa7y8ratvd","name":"שוקו בננה","uses":0},{"id":"mxelo7m0ui9t9j","name":"שוקו","uses":0},{"id":"mxeexeua0oik1k","name":"יוגורט יווני קטן","uses":0},{"id":"mxelo3wg0blina","name":"מעדנים","uses":0},{"id":"mxelo51dduoarc","name":"דניאלה","uses":0},{"id":"mxeofisekumo89","name":"מילקי","uses":0},{"id":"mxeexeua61iio0","name":"גבינה צהובה","uses":1},{"id":"mxeexeualtw2x4","name":"גבינות ללזניה","uses":1},{"id":"mxeexeua1ohjha","name":"שמנת 9%","uses":0}]},{"id":"mxeexeuar06pi1","name":"🚾 ניקיון ושירותים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxelpir9upsj1i","name":"נייר טואלט","uses":0},{"id":"mxelqflzs2ku3k","name":"נרות","uses":0},{"id":"mxelq3uyq0okmm","name":"חומר ניקוי רצפה רצפות","uses":0},{"id":"mxelpsyzdilci1","name":"אקונומיקה","uses":0},{"id":"mxelqc0d8isw3u","name":"נרות חימום","uses":0},{"id":"mxelpkkxfc3r4f","name":"נייר סופג","uses":0}]},{"id":"mxelrykcqyjcy9","name":"🧺כביסה וניקיון אסלות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaqyg2nl","name":"אבקת כביסה צבעונית","uses":0},{"id":"mxeexeuau35nrc","name":"אבקת כביסה לבנה","uses":0},{"id":"mxep6x904bhluk","name":"קפסולות אסלה","uses":0}]},{"id":"mxeexeuacxa3ca","name":"🍫🥐 אפייה ושוקולד","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua6p90wr","name":"שוקולד מריר טבליות","uses":0},{"id":"mxeexeua2i39wt","name":"שוקולד חלב טבליות","uses":0},{"id":"mxeexeuajrnkm3","name":"קינדר בואנו","uses":0},{"id":"mxeexeuac0tzlg","name":"קינדר דליס","uses":0}]},{"id":"mxeexeua5fo3iv","name":"מוצרי אפייה ואביזרי עזר למטבח","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua9rvq98","name":"נייר אפייה","uses":0},{"id":"mxeexeuakw6e7s","name":"נייר אלומיניום","uses":1},{"id":"mxeexeuatbjqxo","name":"תמצית וניל","uses":0},{"id":"mxeexeuax9tism","name":"קורנפלור","uses":0},{"id":"mxeexeuaz4cxox","name":"קקאו","uses":0}]},{"id":"mxeexeuas87ht7","name":"🥡 חד־פעמי ואריזה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaui2ycr","name":"כוסות קרטון","uses":1},{"id":"mxeexeua0xooml","name":"כוסות חד\"פ","uses":1},{"id":"mxeexeuapouou5","name":"קשיות","uses":0}]},{"id":"mxeexeuaotacg0","name":"🪥 היגיינה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuazk84bv","name":"משחת שיניים","uses":0},{"id":"mxeexeuaskq50c","name":"שמפו","uses":0},{"id":"mxeexeuav1mw1d","name":"מגבונים","uses":0},{"id":"mxeoo64guepjfn","name":"דאודורנט","uses":0},{"id":"mxeslk2ghbgrqd","name":"סבון קשה קוביות","uses":0},{"id":"mxeslqpshar43v","name":"ג׳ל גילוח","uses":0},{"id":"mxeslw1a0uydti","name":"מרכך","uses":0}]},{"id":"mxeexeuajajbpv","name":"🕎 עונתי / חגים","type":"מדף","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuavky981","name":"נרות חנוכה","uses":1}]},{"id":"mxeexeuav7sx3y","name":"🔚 קו קופה (אחרון)","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua71xf4m","name":"גלידה","uses":0},{"id":"mxeok656yv87c9","name":"בן וגריס גלידה","uses":0}]}];
+/* מאגר הבסיס: הגיבוי מ־13.12.2026 (לשם חוזר “איפוס למאגר ההתחלתי”). המאכלים משמשים רק בהתקנה חדשה */
+const SEED_SECTIONS=[{"id":"mxeexeuazo3525","name":"⚠️ לשיבוץ (לא הופיעו ברשימה המעודכנת)","type":"","mirrorOf":null,"staging":false,"items":[{"id":"mxgc9dl6afjghr","name":"חומץ","uses":0}]},{"id":"mxejxh3bc9v4cg","name":"כניסה","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxejwh604xw6oa","name":"מגבוני ניקוי כללי אקונומיקה","uses":1}]},{"id":"mxeexeuawzaqel","name":"🥬 ירקות ופירות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaxf7upt","name":"פטרוזיליה 🌿","uses":1},{"id":"mxeexeuaxd5x9t","name":"בזיליקום 🌿","uses":1},{"id":"mxeexeuaihtnqy","name":"🌿 כוסברה","uses":1},{"id":"mxefjhnlosftdc","name":"נענע 🌿","uses":0},{"id":"mxeexeuaweon43","name":"🍅 עגבניות","uses":6},{"id":"mxeexeuaiqa1en","name":"🥒 מלפפונים","uses":1},{"id":"mxeexeuaxr47di","name":"גמבה אדומה","uses":1},{"id":"mxeexeuafexr1b","name":"פלפל חריף 🌶️","uses":0},{"id":"mxeexeuagvpdrt","name":"קישוא","uses":1},{"id":"mxeexeuar9kztz","name":"🍆 חציל","uses":1},{"id":"mxeexeuaffcgl6","name":"🥕 גזר","uses":2},{"id":"mxeexeuasny0sv","name":"כרוב 🥬","uses":1},{"id":"mxeexeua8r05po","name":"בצל לבן 🧅","uses":1},{"id":"mxefhqzjmx21ws","name":"חסה 🥬","uses":0},{"id":"mxeexeua1p0vj0","name":"בצל סגול","uses":1},{"id":"mxeexeua3qtry8","name":"שום 🧄","uses":0},{"id":"mxeexeuaoj0waf","name":"🥔 תפוח אדמה","uses":1},{"id":"mxeexeuazme6a8","name":"🍌 בננות","uses":1},{"id":"mxeexeuajf6yud","name":"🍊 תפוזים","uses":0},{"id":"mxeexeuap1c0sm","name":"🍇 ענבים","uses":0},{"id":"mxefl23yjyr12z","name":"תפוחים 🍏","uses":0},{"id":"mxep50r1n5obkc","name":"מנגו 🥭","uses":0},{"id":"mxepbqh41n5ipi","name":"🍒 דובדבנים","uses":0},{"id":"mxepbtoixx5g3i","name":"לימון 🍋","uses":0},{"id":"mxepca9b1x04q7","name":"🍑 אפרסקים","uses":0},{"id":"mxepcdxsko2vj3","name":"תות 🍓","uses":0},{"id":"mxepckf6yhf8j2","name":"🥝 קיווי","uses":0},{"id":"mxepcqaoxt4c7q","name":"🥥 קוקוס","uses":0},{"id":"mxepcxtng62oov","name":"אבוקדו 🥑","uses":0},{"id":"mxepd6xx16bmyi","name":"🍠 בטטה","uses":0},{"id":"mxepddo3d0tg5s","name":"🍍 אננס","uses":0},{"id":"mxezg3y05kut1z","name":"פטריות 🍄‍🟫","uses":0},{"id":"mxf06c2xnvvjm2","name":"סלרי","uses":0},{"id":"mxfouiiy3is98s","name":"ג׳ינגר 🫚","uses":0}]},{"id":"mxeexeua85cri3","name":"🥤 שתייה","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua2n99lk","name":"ספרייט זירו","uses":1},{"id":"mxeexeuac6fp7b","name":"ספרייט רגיל","uses":1},{"id":"mxeexeua6bbwmp","name":"מים בטעמים אבטיח","uses":1},{"id":"mxeexeuaz6gqdx","name":"איילנד גויאבה","uses":1},{"id":"mxeexeua4ylucu","name":"מיץ פירות","uses":0},{"id":"mxeexeua4fuaxa","name":"מיץ שזיפים","uses":0},{"id":"mxeexeuaf1q46i","name":"מיץ חמוציות","uses":0},{"id":"mxeexeuappnpnx","name":"קולה","uses":0},{"id":"mxeexeua688ing","name":"מיץ ענבים","uses":0},{"id":"mxeexeuasolwpe","name":"פאנטה","uses":0},{"id":"mxgcdviu5v3ten","name":"מיץ תפוחים","uses":0},{"id":"mxgce2y2m55or6","name":"לימונענע","uses":0},{"id":"mxgce5nglgyhje","name":"פיוז טי - תה קר - נסטי","uses":0},{"id":"mxgcf2zvcvzriu","name":"תפוזים פריגת","uses":0},{"id":"mxgcf8y6xdy8xp","name":"סודה","uses":0},{"id":"mxgcfb7o3y0txd","name":"סודה בטעמים","uses":0},{"id":"mxgcfgatcz2rxg","name":"מים שישיות","uses":0},{"id":"mxgcfk9ubx60lf","name":"מים קטן שישיות","uses":0},{"id":"mxgcfpptsiirsv","name":"מיץ תות בננה","uses":0},{"id":"mxgcfu4pt1pi9n","name":"מיץ רימונים","uses":0},{"id":"mxgcfy4l1v2kb4","name":"מיץ אשכוליות","uses":0}]},{"id":"mxeexeua36wgoo","name":"🍞 לחמים","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuatqbwfh","name":"לחם אמריקאי","uses":2},{"id":"mxeexeuadzvb92","name":"לחם שיפון","uses":0},{"id":"mxeexeua1zkn9x","name":"בגט","uses":0},{"id":"mxeexeuavm19ug","name":"לחם אחיד","uses":0},{"id":"mxep7lgchjwta4","name":"לחם כוסמין","uses":0},{"id":"mxep7o1ukppb4u","name":"לחם מחמצת","uses":0},{"id":"mxgckorkjknlc9","name":"חלה","uses":0},{"id":"mxgckueqf115cp","name":"חלה שומשום","uses":0}]},{"id":"mxeexeuak9cg1t","name":"🌶️ תבלינים","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuablooom","name":"פפריקה מתוקה","uses":1},{"id":"mxeexeuauttlqr","name":"אבקת שום","uses":1},{"id":"mxeexeuajiul66","name":"פלפל שחור","uses":0},{"id":"mxeexeua3kasbd","name":"כוסברה טחונה","uses":0},{"id":"mxeexeualclpuh","name":"תבלין שווארמה","uses":0},{"id":"mxeexeualsfqfj","name":"תבלין פרגיות","uses":0},{"id":"mxeexeuaa7bjtr","name":"עלי דפנה","uses":0},{"id":"mxeexeuaseo0e7","name":"קינמון","uses":0},{"id":"mxep7wl02yneqx","name":"תבלין קציצות","uses":0},{"id":"mxep81633kdyak","name":"תבלין על האש","uses":0},{"id":"mxezxyukofckzk","name":"טימין יבש","uses":0},{"id":"mxezya4pfgt1ie","name":"אורגנו יבש","uses":0},{"id":"mxgbccyucn3g61","name":"כורכום","uses":0},{"id":"mxgbn1lf9q31dt","name":"תבלין קארי","uses":0},{"id":"mxgbnt1l5qf6kr","name":"כמון","uses":0},{"id":"mxgboeeg6buz1l","name":"פלפל שאטה","uses":0},{"id":"mxgbog4v68qnp3","name":"צ׳ילי יבש","uses":0}]},{"id":"mxeexeua0ikvnq","name":"🥂 תבלינים במשקל + זיתים + אלכוהול + מים + פיצוחים","type":"אזור","mirrorOf":"mxeexeuak9cg1t","staging":false,"items":[{"id":"mxeexeuakklxau","name":"בירה","uses":1},{"id":"mxeexeua1rfuhu","name":"אקסל","uses":0},{"id":"mxeexeua2mtake","name":"בריזר","uses":0},{"id":"mxeexeua87sudw","name":"קוקטיילים","uses":0},{"id":"mxeexeua9jg9hu","name":"זיתי קלמטה","uses":0},{"id":"mxeexeuazxk6qh","name":"זיתים אחרים במשקל","uses":0},{"id":"mxekhro7rqlh4i","name":"שישייה מים קטן","uses":0},{"id":"mxekhnfx5hywwp","name":"שישיות מים - שישיית מים","uses":0},{"id":"mxekkwfbglfvgk","name":"קשיו","uses":0},{"id":"mxekl21nhhotzp","name":"פקאן","uses":0},{"id":"mxeklapi3kvnof","name":"אגוזי מלך","uses":0},{"id":"mxeklc64e9qesa","name":"בוטנים","uses":0},{"id":"mxeklijan2535p","name":"פיסטוקים","uses":0},{"id":"mxekln5chnzjrr","name":"פיצוחים","uses":0},{"id":"mxgchw68vn0fka","name":"רדבול","uses":0}]},{"id":"mxeknqg28iil20","name":"🧘🏼‍♀️ מוצרי בריאות + קורנפלקס","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeko0pw31u2f4","name":"שוקו אלפרו","uses":0},{"id":"mxeko5icx11ses","name":"חלב שיבולת אלפרו","uses":0},{"id":"mxekoaznjo69mx","name":"חלב צמחי אורגני","uses":0},{"id":"mxekohhnygihbn","name":"שמן קוקוס","uses":0},{"id":"mxekosa7263d8q","name":"מי קוקוס","uses":0},{"id":"mxekp46r9iyp93","name":"קראנצ שוקולד קורנפלקס","uses":0},{"id":"mxekpb869fnayo","name":"סיני מיני קינמון קורנפלקס","uses":0},{"id":"mxekpj3fcs81q5","name":"קורנפלקס תלמה צהוב","uses":0},{"id":"mxekpn10ndmz79","name":"קורנפלקס תלמה דבש","uses":0},{"id":"mxekpuzgbd32vf","name":"טריקס","uses":0},{"id":"mxekpxyhejkr3b","name":"קורנפלקס כללי","uses":1},{"id":"mxeexeuaqsfse9","name":"גרנולה שוקולד","uses":0}]},{"id":"mxeexeuaflripo","name":"🥫 שימורים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuay2cvod","name":"רסק עגבניות","uses":1},{"id":"mxeexeuajt1kr0","name":"פולפה עגבניות","uses":1},{"id":"mxeexeua0730r4","name":"עגבניות מרוסקות","uses":0},{"id":"mxeexeua30ncvu","name":"טונה","uses":0},{"id":"mxeexeua25g38r","name":"דגים בשימורים (סרדין, מקרל)","uses":0},{"id":"mxep5g4oykruwt","name":"תירס 🌽 שימורים","uses":0},{"id":"mxep5ok74ekbla","name":"שעועית ברוטב עגבניות","uses":0},{"id":"mxgbd01ldyb9mf","name":"פטריות בשימורים","uses":0}]},{"id":"mxekw2vwl5wrj8","name":"🧂 מוצרי יסוד + שמנים ולימון + רטבים + קטניות","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaa4du5x","name":"קמח מנופה","uses":2},{"id":"mxepfunmtxrfd7","name":"קמח","uses":0},{"id":"mxeexeua6gct1m","name":"סוכר","uses":3},{"id":"mxepg7rmzu5dlc","name":"מלח","uses":0},{"id":"mxeexeuatutjil","name":"מיץ לימון","uses":1},{"id":"mxeexeuazo8fto","name":"שמן זית","uses":0},{"id":"mxeexeua0dr192","name":"שמן סויה","uses":0},{"id":"mxekxkxqjukryp","name":"שמן קנולה","uses":0},{"id":"mxel03s8uig898","name":"רוטב סויה","uses":0},{"id":"mxel0c1filscad","name":"רוטב צ׳ילי","uses":0},{"id":"mxeexeuameiwkr","name":"רוטב פיצה בקבוק","uses":0},{"id":"mxel0jdhn6sd7l","name":"רוטב ברביקיו","uses":0},{"id":"mxeexeuaisrxr9","name":"אורז","uses":3},{"id":"mxeexeua7jngl2","name":"עדשים","uses":0},{"id":"mxeexeua72fhlv","name":"חומוס (גרגירים)","uses":0},{"id":"mxep68os6aa6wm","name":"שמן אבוקדו","uses":0}]},{"id":"mxeexeuaximv49","name":"🍝 פסטה - סיני ויפני - פירורי לחם - מרקים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxepgt8r9r3ag0","name":"מחית קארי","uses":0},{"id":"mxepgy4y0bp55x","name":"קרם קוקוס","uses":0},{"id":"mxeexeua9pnv9l","name":"קרוטונים","uses":1},{"id":"mxeexeua4nq588","name":"שקדי מרק","uses":0},{"id":"mxeexeuak4mntm","name":"פירורי לחם","uses":1},{"id":"mxel5mxtgg2iiu","name":"אבקת מרק","uses":0},{"id":"mxeexeua4s2zs9","name":"אבקת מרק ביחידות","uses":1},{"id":"mxeexeuaot4ebu","name":"פסטות","uses":0},{"id":"mxeexeuam6a8et","name":"דפי לזניה","uses":1},{"id":"mxgbvjeyt4fc51","name":"פתיתים","uses":0}]},{"id":"mxeexeuamwky2n","name":"☕️ קפה תה ומוצרי שוקולד","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuae4g3b1","name":"עד חצות","uses":0},{"id":"mxeexeuahrzxjy","name":"טורטינה","uses":0},{"id":"mxeexeuapsma1v","name":"פתי בר","uses":1},{"id":"mxeexeuagv408n","name":"קפה שחור","uses":1},{"id":"mxeexeuabo65nj","name":"קפסולות קפה","uses":0},{"id":"mxeexeuawpzqcg","name":"קפסולות שוקולטה","uses":0},{"id":"mxela3w7pkwyqi","name":"תה","uses":0},{"id":"mxela5x5nck4r7","name":"תיונים","uses":0}]},{"id":"mxeexeua5fo3iv","name":"👩‍🍳 מוצרי אפייה ואביזרי עזר למטבח","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua9rvq98","name":"נייר אפייה","uses":0},{"id":"mxeexeuakw6e7s","name":"נייר אלומיניום","uses":1},{"id":"mxeexeuatbjqxo","name":"תמצית וניל","uses":0},{"id":"mxeexeuax9tism","name":"קורנפלור","uses":0},{"id":"mxeexeuaz4cxox","name":"קקאו","uses":0},{"id":"mxhl39vvemb47l","name":"פודינג וניל","uses":0}]},{"id":"mxeexeuacxa3ca","name":"🍫🥐 אפייה ושוקולד","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua6p90wr","name":"שוקולד מריר טבליות","uses":0},{"id":"mxeexeua2i39wt","name":"שוקולד חלב טבליות","uses":0},{"id":"mxeexeuajrnkm3","name":"קינדר בואנו","uses":0},{"id":"mxeexeuac0tzlg","name":"קינדר דליס","uses":0}]},{"id":"mxeexeuar06pi1","name":"🚾 ניקיון ושירותים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxelpir9upsj1i","name":"נייר טואלט","uses":0},{"id":"mxelqflzs2ku3k","name":"נרות","uses":0},{"id":"mxelq3uyq0okmm","name":"חומר ניקוי רצפה רצפות","uses":0},{"id":"mxelpsyzdilci1","name":"אקונומיקה","uses":0},{"id":"mxelqc0d8isw3u","name":"נרות חימום","uses":0},{"id":"mxelpkkxfc3r4f","name":"נייר סופג","uses":0}]},{"id":"mxeexeuas87ht7","name":"🥡 חד־פעמי ואריזה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaui2ycr","name":"כוסות קרטון","uses":1},{"id":"mxeexeua0xooml","name":"כוסות חד\"פ","uses":1},{"id":"mxeexeuapouou5","name":"קשיות","uses":0},{"id":"mxixofhj45dzm6","name":"מגשי אלומיניום גדולות","uses":0},{"id":"mxixoxwj8xi9lm","name":"מגשי אלומיניום ארוך עמוקה (עוגה)","uses":0},{"id":"mxixpcg7do4fxi","name":"מגשי אלומיניום קטן מלבן","uses":0},{"id":"mxixpr8g5c7tcd","name":"מגשי אלומיניום בינוני עמוק","uses":0}]},{"id":"mxgc2ipbm9en2x","name":"🍮 רטבים וממרחים","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxgby7kjm4l6u1","name":"סילאן","uses":0},{"id":"mxgby95hdkn4s2","name":"דבש","uses":0},{"id":"mxgbydh9k76ml6","name":"חמאת בוטנים אורגנית","uses":0},{"id":"mxgbyfptgonpps","name":"חמאת בוטנים","uses":0},{"id":"mxgbylvtreipqs","name":"חמאת קשיו","uses":0},{"id":"mxgbyrrekj3m6l","name":"קטשופ","uses":0},{"id":"mxgbyzr6736d5o","name":"מיונז לחיץ","uses":0},{"id":"mxgbz5f9rjhsrr","name":"מיונז הולנדי","uses":0},{"id":"mxgbzsqn90q3vc","name":"מיונז טומי","uses":0}]},{"id":"mxelrykcqyjcy9","name":"🧺כביסה וניקיון אסלות","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuaqyg2nl","name":"אבקת כביסה צבעונית","uses":0},{"id":"mxeexeuau35nrc","name":"אבקת כביסה לבנה","uses":0},{"id":"mxep6x904bhluk","name":"קפסולות אסלה","uses":0}]},{"id":"mxeexeuaotacg0","name":"🪥 היגיינה","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuazk84bv","name":"משחת שיניים","uses":0},{"id":"mxeexeuaskq50c","name":"שמפו","uses":0},{"id":"mxeexeuav1mw1d","name":"מגבונים","uses":0},{"id":"mxeoo64guepjfn","name":"דאודורנט","uses":0},{"id":"mxeslk2ghbgrqd","name":"סבון קשה קוביות","uses":0},{"id":"mxeslqpshar43v","name":"ג׳ל גילוח","uses":0},{"id":"mxeslw1a0uydti","name":"מרכך","uses":0},{"id":"mxgbq5ov47ymsd","name":"קיסמי חוט דנטלי","uses":0}]},{"id":"mxeexeuabey0fl","name":"❄️ מקפיאים פרונט + נקניקים","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeolf2zgblm1i","name":"פסטרמה","uses":0},{"id":"mxepejnxuzyc0u","name":"קבנוס","uses":0}]},{"id":"mxgaukmyppa0b4","name":"🧀  מחלקת גבינות","type":"מחלקה","mirrorOf":"mxeexeuac1b4xr","staging":false,"items":[]},{"id":"mxeexeuabzs8yy","name":"🥩 בשר ועוף","type":"מחלקה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua4svqf7","name":"חזה עוף","uses":0},{"id":"mxeexeuaz6zje3","name":"פרגיות","uses":0},{"id":"mxeexeuafrqxbl","name":"סטייקים אנטריקוט","uses":1},{"id":"mxeexeuak4znzu","name":"בשר טחון","uses":1},{"id":"mxeexeua39er39","name":"אסאדו","uses":0},{"id":"mxeexeuabeyvo7","name":"כנפיים","uses":0},{"id":"mxeexeuadgi39x","name":"שומן בקר","uses":1},{"id":"mxeo9uf3pd6kvy","name":"בשר הודו","uses":0},{"id":"mxeoa3ijv562c5","name":"כתף בקר צלי מספר 5","uses":0},{"id":"mxep4qu56l8phe","name":"צלעות כבש","uses":0},{"id":"mxepajc5s0jpid","name":"בשר מספר 8","uses":0},{"id":"mxgb5jqcl5n5gs","name":"כרעיים","uses":0},{"id":"mxgb5rdn7wq4jb","name":"כרעיים (משולש)","uses":0},{"id":"mxgb5ttmvsnrac","name":"כרעיים (רגל)","uses":0},{"id":"mxgb6vcngcy7o2","name":"סטייקים - סינטה","uses":0},{"id":"mxgb83cq624cwl","name":"פיקניה (שפיץ צאך)","uses":0},{"id":"mxgb88xvjamysk","name":"בשר מספר 2","uses":0}]},{"id":"mxeexeuabv98hi","name":"🐟 דגים + ביצים 🥚","type":"אזור","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuarkxgyw","name":"סלמון","uses":0},{"id":"mxeexeua757jz5","name":"מושט","uses":0},{"id":"mxelli8kyjuvu8","name":"בזיליקום קפוא","uses":0},{"id":"mxeexeuad10bgg","name":"ביצים","uses":1},{"id":"mxeomqok92es5l","name":"חומוס","uses":0},{"id":"mxeomsh2n92q52","name":"מטבוחה","uses":0},{"id":"mxeomx2homk8bn","name":"ממרח חצילים","uses":0},{"id":"mxelkrknz897ft","name":"דגים כבושים מקרר","uses":0},{"id":"mxelkwkvyr3r51","name":"דגים מומלחים מקרר","uses":0}]},{"id":"mxeexeuac1b4xr","name":"🥛מקררים חלבי + 🍷יין","type":"טור","mirrorOf":null,"staging":false,"items":[{"id":"mxeoel80gw4osk","name":"ביצים (עותק)","uses":0},{"id":"mxelnsgqwoalaq","name":"חלב צמחי תנובה","uses":0},{"id":"mxelnvmi1etrqg","name":"גבינות טבעוניות","uses":0},{"id":"mxelo1tvqynelo","name":"מעדנים פרווה","uses":0},{"id":"mxelnkmo3mvsdx","name":"חלב","uses":0},{"id":"mxeexeuaqtdf0f","name":"חלב מועשר","uses":0},{"id":"mxeloa7y8ratvd","name":"שוקו בננה","uses":0},{"id":"mxelo7m0ui9t9j","name":"שוקו","uses":0},{"id":"mxeexeua0oik1k","name":"יוגורט יווני קטן","uses":0},{"id":"mxelo3wg0blina","name":"מעדנים","uses":0},{"id":"mxelo51dduoarc","name":"דניאלה","uses":0},{"id":"mxeofisekumo89","name":"מילקי","uses":0},{"id":"mxezfdme9av9ez","name":"גבינה לבנה","uses":3},{"id":"mxeexeua61iio0","name":"גבינה צהובה","uses":1},{"id":"mxeexeualtw2x4","name":"גבינות ללזניה","uses":1},{"id":"mxeexeua1ohjha","name":"שמנת 9%","uses":0},{"id":"mxezkqdxhi8f66","name":"חמאה","uses":0},{"id":"mxgawfij0pzshi","name":"גבינת מוצרלה","uses":1},{"id":"mxgawkmnncrga0","name":"גבינת מנצ׳גו","uses":0},{"id":"mxgawtaw34asd0","name":"גבינת גאודה","uses":0},{"id":"mxgax1p24pwssm","name":"פרמזן","uses":2},{"id":"mxgaxad209ce8j","name":"גבינת שמנת","uses":0},{"id":"mxgb4jvvqsb1jh","name":"גבינת פקורינו","uses":0},{"id":"mxgcj2m4hslx70","name":"יין אדום","uses":0},{"id":"mxgcj3kvfb8sqj","name":"תירוש","uses":0},{"id":"mxgcj5q2xiivdf","name":"יין לבן","uses":0},{"id":"mxhl4wuifysjhs","name":"שמנת מתוקה 38%","uses":0}]},{"id":"mxeexeuajajbpv","name":"🕎 עונתי / חגים","type":"מדף","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeuavky981","name":"נרות חנוכה","uses":1}]},{"id":"mxeexeuav7sx3y","name":"🔚 קו קופה (אחרון)","type":"שורה","mirrorOf":null,"staging":false,"items":[{"id":"mxeexeua71xf4m","name":"גלידה","uses":0},{"id":"mxeok656yv87c9","name":"בן וגריס גלידה","uses":0}]}];
+const SEED_MEALS=[{"id":"mxezd5lcs84bni","name":"לזניה","items":["mxeexeuaxd5x9t","mxeexeuaweon43","mxeexeuar9kztz","mxeexeua3qtry8","mxezg3y05kut1z","mxeexeuajiul66","mxeexeua9jg9hu","mxeexeuay2cvod","mxeexeuajt1kr0","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeuam6a8et","mxixofhj45dzm6","mxezfdme9av9ez","mxeexeua61iio0","mxeexeualtw2x4"]},{"id":"mxezjzf5i3sx4v","name":"פסטה שמנת סלמון","items":["mxeexeua8r05po","mxeexeua3qtry8","mxeexeuajiul66","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeuaot4ebu","mxeexeuarkxgyw","mxeexeua1ohjha","mxezkqdxhi8f66"]},{"id":"mxezx52r4phr9y","name":"סטייקים וציפס","items":["mxeexeuaoj0waf","mxeexeuauttlqr","mxeexeuajiul66","mxezxyukofckzk","mxezya4pfgt1ie","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeua0dr192","mxeexeuafrqxbl","mxeexeuadgi39x"]},{"id":"mxf01mbb5c50hc","name":"צ׳ילי קון קרנה","items":["mxeexeuaweon43","mxeexeuaxr47di","mxeexeuafexr1b","mxeexeuaffcgl6","mxeexeua8r05po","mxeexeua3qtry8","mxepcxtng62oov","mxeexeuablooom","mxeexeuajiul66","mxezya4pfgt1ie","mxeexeuajt1kr0","mxep5ok74ekbla","mxeexeuazo8fto","mxeexeuaisrxr9","mxeexeuak4znzu","mxeexeuaz4cxox"]},{"id":"mxf079ysmw3f42","name":"פסטה עגבניות","items":["mxeexeuaxd5x9t","mxeexeua3qtry8","mxeexeuajiul66","mxeexeuay2cvod","mxeexeuajt1kr0","mxeexeua6gct1m","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeuaot4ebu","mxelli8kyjuvu8"]},{"id":"mxfy7js4mvrh96","name":"שניצלים","items":["mxepfunmtxrfd7","mxepg7rmzu5dlc","mxekxkxqjukryp","mxeexeuak4mntm","mxeexeua4svqf7","mxeexeuad10bgg"]},{"id":"mxfy9ka3pdur2v","name":"פירה תפו״א ובטטה","items":["mxeexeua8r05po","mxeexeuaoj0waf","mxepd6xx16bmyi","mxepg7rmzu5dlc","mxeexeuazo8fto","mxezkqdxhi8f66"]},{"id":"mxfyas3su7x82f","name":"פסטה בולונז","items":["mxeexeuaxd5x9t","mxeexeuaweon43","mxeexeuaffcgl6","mxeexeua8r05po","mxeexeua3qtry8","mxf06c2xnvvjm2","mxeexeuajiul66","mxeexeuajt1kr0","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeuaot4ebu","mxeexeuak4znzu","mxelli8kyjuvu8"]},{"id":"mxgb57y29etz3v","name":"עוף בתנור עם תפו״א","items":["mxeexeua8r05po","mxeexeuaoj0waf","mxepd6xx16bmyi","mxeexeuablooom","mxeexeuajiul66","mxeexeualsfqfj","mxep81633kdyak","mxepg7rmzu5dlc","mxeexeuazo8fto","mxeexeuadgi39x","mxgb5jqcl5n5gs"]},{"id":"mxgbbvtm0p8abf","name":"צלי מספר 5 עם אורז ופטריות","items":["mxeexeuaffcgl6","mxeexeua8r05po","mxeexeua3qtry8","mxeexeuajiul66","mxeexeuaa7bjtr","mxgbd01ldyb9mf","mxepg7rmzu5dlc","mxekxkxqjukryp","mxeexeuaisrxr9","mxeexeua4s2zs9","mxeoa3ijv562c5"]},{"id":"mxgbg1m9hvm7o3","name":"קרפים","items":["mxekoaznjo69mx","mxepfunmtxrfd7","mxeexeua6gct1m","mxepg7rmzu5dlc","mxekxkxqjukryp","mxeexeuatbjqxo","mxeexeuax9tism","mxeexeuad10bgg","mxelnkmo3mvsdx","mxezkqdxhi8f66"]},{"id":"mxgbixsu82iwe2","name":"מלבי - בוואריה","items":["mxeko5icx11ses","mxeexeua6gct1m","mxepg7rmzu5dlc","mxepgy4y0bp55x","mxeexeuax9tism","mxeexeua6p90wr","mxeexeua2i39wt"]},{"id":"mxgblfx73mre4s","name":"אורז אם קוקוס קארי ועוף או סלמון","items":["mxeexeuaffcgl6","mxeexeua8r05po","mxeexeua3qtry8","mxeexeuablooom","mxeexeuajiul66","mxeexeua3kasbd","mxeexeuaseo0e7","mxgbccyucn3g61","mxgbn1lf9q31dt","mxgbog4v68qnp3","mxepg7rmzu5dlc","mxekxkxqjukryp","mxepgt8r9r3ag0","mxepgy4y0bp55x","mxeexeua4svqf7","mxeexeuaz6zje3","mxeexeuarkxgyw"]},{"id":"mxgbtstqrbyb1f","name":"כדורי שוקולד","items":["mxeko5icx11ses","mxekohhnygihbn","mxeexeua6gct1m","mxepg7rmzu5dlc","mxeexeuapsma1v","mxeexeuaz4cxox","mxeexeua6p90wr","mxeexeua2i39wt","mxezkqdxhi8f66"]},{"id":"mxgbvsyugrbfz3","name":"פתיתים ברוטב עגבניות","items":["mxeexeuaweon43","mxeexeuaffcgl6","mxeexeua8r05po","mxeexeua3qtry8","mxeexeuablooom","mxeexeuajiul66","mxeexeuay2cvod","mxeexeuajt1kr0","mxepg7rmzu5dlc","mxeexeuazo8fto","mxekxkxqjukryp","mxgbvjeyt4fc51"]},{"id":"mxgbxg0oiy8qhw","name":"סלט ירקות עשיר של שרית","items":["mxgc9dl6afjghr","mxeexeuaxf7upt","mxeexeuaxd5x9t","mxeexeuaihtnqy","mxefjhnlosftdc","mxeexeuaweon43","mxeexeuaiqa1en","mxefhqzjmx21ws","mxeexeua1p0vj0","mxeexeua3qtry8","mxeexeuajiul66","mxeexeua9jg9hu","mxepg7rmzu5dlc","mxeexeuatutjil","mxeexeuazo8fto","mxel03s8uig898","mxeexeua9pnv9l","mxgby7kjm4l6u1"]},{"id":"mxgca94per9z7i","name":"חביתה עם טוסט ושמנת","items":["mxeexeuaweon43","mxeexeuaiqa1en","mxeexeua1p0vj0","mxeexeuatqbwfh","mxeexeuajiul66","mxepg7rmzu5dlc","mxeexeuazo8fto","mxep68os6aa6wm","mxeexeuad10bgg","mxgaxad209ce8j"]},{"id":"mxhl2c1426xscs","name":"עוגת ביסקוויטים","items":["mxeexeua6gct1m","mxepg7rmzu5dlc","mxeexeuapsma1v","mxeexeuatbjqxo","mxhl39vvemb47l","mxeexeua2i39wt","mxelnkmo3mvsdx","mxezfdme9av9ez","mxhl4wuifysjhs"]}];
 const TYPES=['','מחלקה','טור','שורה','אזור','מדף'];
-const APP_VERSION='v9';
+const APP_VERSION='v10';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -263,7 +276,7 @@ async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{con
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 
 function buildSeed(){
-  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections:clone(SEED_SECTIONS),list:[],meals:[],collapsed:{}};
+  return {v:1,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections:clone(SEED_SECTIONS),list:[],meals:clone(SEED_MEALS),collapsed:{}};
 }
 async function load(){
   let a=null,b=null;
@@ -558,29 +571,99 @@ async function rowMenu(eid){
 }
 async function listMenu(){
   const v=await sheet('רשימה',[
+    {label:'📋 העתק רשימה (להדבקה בוואטסאפ)',value:'copy',disabled:!state.list.some(e=>!e.checked)},
+    {label:'📥 הדבק רשימה (מוסיף לרשימה שלי)',value:'paste'},
+    {label:'📤 שלח רשימה…',value:'share',disabled:!state.list.some(e=>!e.checked)},
     {label:'☑️ סמן פריטים להעברה למחלקה',value:'selmode',disabled:!state.list.some(e=>!e.checked)},
-    {label:'📥 טען רשימת קניות מקובץ JSON',value:'load'},
-    {label:'📤 שתף / העתק את הרשימה כטקסט',value:'share'},
+    {label:'📁 טען רשימה מקובץ JSON',value:'load'},
     {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
     {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
-  if(v==='selmode')enterSelect();
+  if(v==='copy')copyList();
+  else if(v==='paste')pasteListFlow();
+  else if(v==='selmode')enterSelect();
   else if(v==='load')$('#listIn').click();
   else if(v==='share')shareList();
   else if(v==='clear')clearDone();
   else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
 }
+/* פורמט טקסט שאפשר גם לקרוא בוואטסאפ וגם להדביק בחזרה באפליקציה:
+   כותרות מחלקה הן שורות רגילות, וכל פריט הוא שורה שמתחילה ב־“• ”. בהדבקה נקראות רק שורות הפריטים. */
 function listText(){
-  const I=index(),rows=listRows().filter(r=>!r.e.checked);const out=[];
+  const I=index(),rows=listRows().filter(r=>!r.e.checked);if(!rows.length)return '';
+  const out=['🛒 רשימת קניות',''];
   const fmt=r=>'• '+r.name+(r.e.note?' '+r.e.note:'');
   const none=rows.filter(r=>!I.secs.has(r.sid));if(none.length)out.push('ללא מחלקה',...none.map(fmt),'');
   for(const s of state.sections){const own=rows.filter(r=>r.sid===s.id).sort((a,b)=>a.ord-b.ord);if(own.length)out.push(secText(s),...own.map(fmt),'');}
   return out.join('\n').trim();
 }
+function copyFallback(t){
+  modal({title:'העתקת הרשימה',html:`<p>מסמנים את הטקסט ומעתיקים:</p><textarea name="t" rows="12" readonly>${esc(t)}</textarea>`,
+    buttons:[{label:'סגור',value:true},{label:'העתק',primary:true,value:f=>{f.t.focus();f.t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+      if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('הרשימה הועתקה')).catch(()=>{if(!ok)toast('לא הצלחתי להעתיק, אפשר לסמן ולהעתיק ידנית')});else if(ok)toast('הרשימה הועתקה');return;}}]});
+}
+function copyList(){
+  const t=listText();if(!t)return toast('אין פריטים פתוחים ברשימה');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('הרשימה הועתקה · אפשר להדביק בוואטסאפ')).catch(()=>copyFallback(t));
+  else copyFallback(t);
+}
 async function shareList(){
   const t=listText();if(!t)return toast('אין פריטים פתוחים ברשימה');
   if(navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e.name==='AbortError')return;}}
-  try{await navigator.clipboard.writeText(t);toast('הרשימה הועתקה');}
-  catch(e){modal({title:'הרשימה כטקסט',html:`<textarea rows="12" readonly>${esc(t)}</textarea>`,buttons:[{label:'סגור',value:true,primary:true}]});}
+  copyList();
+}
+/* קריאת רשימה מטקסט שהודבק: רשימה מהאפליקציה, הודעת וואטסאפ חופשית (שורה לכל פריט או מופרד בפסיקים), או JSON */
+function splitOutsideParens(line){
+  const out=[];let depth=0,cur='';
+  for(const ch of line){
+    if(ch==='('||ch==='[')depth++;else if((ch===')'||ch===']')&&depth)depth--;
+    if((ch===','||ch===';'||ch==='،')&&!depth){out.push(cur);cur='';}else cur+=ch;
+  }
+  out.push(cur);return out;
+}
+function parseListText(txt){
+  const t=String(txt||'').trim();if(!t)return [];
+  if(/^[\[{]/.test(t)){try{const d=JSON.parse(t);const raw=Array.isArray(d)?d:(d&&(d.items||d.list));
+    if(Array.isArray(raw))return raw.map(x=>typeof x==='string'?parseEntry(x):{name:String((x&&x.name)||'').trim(),note:x&&x.note!=null?String(x.note):''}).filter(x=>x.name);}catch(e){}}
+  const WA=/^\[[^\]]{4,30}\]\s*[^:]{1,40}:\s*/;            // "[13/12, 15:10] שם: " כשמעתיקים כמה הודעות
+  const BUL=/^(?:[•·●▪◦*✓✔☐☑✅⬜🔲]|[-–—](?=\s)|\d{1,2}[.)](?=\s))\s*/u;
+  let lines=t.split(/\r?\n/).map(l=>l.replace(WA,'').trim()).filter(Boolean);
+  if(lines.some(l=>BUL.test(l)))lines=lines.filter(l=>BUL.test(l)).map(l=>l.replace(BUL,''));
+  else lines=lines.filter(l=>!/[:：]$/.test(l)&&!/^🛒/u.test(l));
+  const out=[];
+  lines.forEach(l=>splitOutsideParens(l).forEach(part=>{part=part.trim();if(!part)return;const e=parseEntry(part);if(e.name)out.push(e);}));
+  return out;
+}
+/* מוסיף פריטים לרשימה בלי לדרוס אותה. פריט שכבר ברשימה: אם נקנה, חוזר לרשימה; כמויות מספריות נשארות הגבוהה מביניהן */
+function mergeEntries(entries){
+  const I=index(),byName=new Map();
+  I.items.forEach(loc=>{const k=norm(loc.it.name);if(!byName.has(k))byName.set(k,loc);});
+  const st={added:0,updated:0,missing:0};
+  for(const x of entries){
+    const loc=byName.get(norm(x.name));
+    const ex=state.list.find(e=>loc?e.pid===loc.it.id:(!e.pid&&norm(e.name)===norm(x.name)));
+    if(ex){
+      if(ex.checked){ex.checked=false;ex.checkedAt=0;if(x.note)ex.note=x.note;}
+      else if(x.note&&x.note!==ex.note){ex.note=(/^\d+$/.test(ex.note)&&/^\d+$/.test(x.note))?String(Math.max(+ex.note,+x.note)):x.note;}
+      st.updated++;continue;
+    }
+    if(loc)loc.it.uses=(loc.it.uses||0)+1;else st.missing++;
+    state.list.push({id:uid(),pid:loc?loc.it.id:null,name:loc?loc.it.name:x.name,sid:null,note:x.note||'',checked:false,addedAt:Date.now(),checkedAt:0});
+    st.added++;
+  }
+  return st;
+}
+async function pasteListFlow(){
+  const r=await modal({title:'הדבקת רשימה',
+    html:`<p>מדביקים כאן רשימה שקיבלת (מהאפליקציה או הודעה רגילה, פריט בכל שורה או מופרד בפסיקים). הפריטים יתווספו לרשימה שלך בלי למחוק אותה.</p>
+      <textarea name="t" rows="9" placeholder="• חלב&#10;• ביצים 2&#10;לחם, עגבניות"></textarea>
+      ${navigator.clipboard&&navigator.clipboard.readText?'<button class="btn wide" type="button" data-pastebtn>📋 הדבק מהלוח</button>':''}`,
+    init:f=>{const b=f.querySelector('[data-pastebtn]');if(b)b.addEventListener('click',async()=>{try{f.t.value=await navigator.clipboard.readText();}catch(e){toast('אין גישה ללוח, אפשר להדביק ידנית בתיבה');}});},
+    buttons:[{label:'ביטול',value:null},{label:'הוסף לרשימה',primary:true,value:f=>{const ents=parseListText(f.t.value);if(!ents.length){toast('לא נמצאו פריטים בטקסט');return;}return ents;}}]});
+  if(!r)return;
+  pushUndo('הדבקת רשימה');
+  const st=mergeEntries(r);
+  setTab('list');commit();
+  toast(`נוספו ${st.added}`+(st.updated?` · ${st.updated} כבר היו ברשימה`:'')+(st.missing?` · ${st.missing} לא במאגר (תחת “ללא מחלקה”)`:''));
 }
 
 /* ---------- טאב מאגר ---------- */
@@ -809,11 +892,12 @@ const storeOrder=I=>pid=>{const l=I.items.get(pid);return l?l.si*1e4+l.ii:1e9;};
 function renderMeals(){
   const I=index();
   [...mealSel].forEach(id=>{if(!state.meals.some(m=>m.id===id))mealSel.delete(id);});
-  const rows=state.meals.map(m=>{const n=m.items.filter(p=>I.items.has(p)).length;
+  const f=norm($('#mealq').value);
+  const shown=f?state.meals.filter(m=>norm(m.name).includes(f)||norm(m.name).replace(/ /g,'').includes(f.replace(/ /g,''))):state.meals;
+  const rows=shown.map(m=>{const n=m.items.filter(p=>I.items.has(p)).length;
     return `<div class="meal${mealSel.has(m.id)?' on':''}" data-mid="${m.id}"><span class="cb sq"></span><span class="nm">${esc(m.name)}<small>${n?n+' מרכיבים':'אין עדיין מרכיבים'}</small></span><button class="more" data-act="mealmenu" type="button" aria-label="אפשרויות">⋯</button></div>`;}).join('');
-  $('#meals').innerHTML=`<button class="btn primary wide" type="button" data-act="newmeal">＋ מאכל חדש</button>
-    <p class="hint">מסמנים מאכל אחד או כמה ולוחצים “המשך”. אחר כך בוחרים אילו מהמרכיבים חסרים, והם נכנסים לרשימה.</p>
-    ${state.meals.length?`<div class="card">${rows}</div>`:'<div class="empty">עדיין אין מאכלים.<br>יוצרים מאכל ובוחרים לו מרכיבים מהמאגר.</div>'}`;
+  $('#meals').innerHTML=!state.meals.length?'<div class="empty">עדיין אין מאכלים.<br>יוצרים מאכל ובוחרים לו מרכיבים מהמאגר.</div>'
+    :shown.length?`<div class="card">${rows}</div>`:'<div class="empty">לא נמצא מאכל</div>';
   renderBulk();
 }
 function openScreen({title,sub='',search=false,searchExtra='',foot,onClose}){
@@ -883,42 +967,55 @@ function editMealItems(mid){
   ok.addEventListener('click',()=>{const o=storeOrder(index());m.items=[...sel].sort((a,b)=>o(a)-o(b));saved=true;S.close();commit();toast(`נשמרו ${sel.size} מרכיבים ל“${m.name}”`);});
   draw();upd();
 }
-/* מאכלים נבחרים ← מה חסר ← לרשימה */
+/* מאכלים נבחרים ← מה חסר (וכמה) ← לרשימה.
+   לחיצה על מרכיב: בחירה בכמות 1, וכל לחיצה נוספת מוסיפה 1. “−” מוריד, ובאפס הבחירה מתבטלת.
+   מרכיב שכבר ברשימה מראה כמה יש בו, והכמות שנבחרת מתווספת לכמות הקיימת. */
 function openMealsCheck(mids){
   const I=index(),meals=state.meals.filter(m=>mids.includes(m.id));if(!meals.length)return;
   const by=new Map();
   meals.forEach(m=>m.items.forEach(p=>{if(!I.items.has(p))return;if(!by.has(p))by.set(p,[]);by.get(p).push(m.name);}));
   const o=storeOrder(I),pids=[...by.keys()].sort((a,b)=>o(a)-o(b));
-  const inList=new Set(state.list.filter(e=>e.pid&&!e.checked).map(e=>e.pid));
-  const avail=pids.filter(p=>!inList.has(p));
-  const sel=new Set();
+  const listed=new Map(state.list.filter(e=>e.pid&&!e.checked).map(e=>[e.pid,e]));
+  const avail=pids.filter(p=>!listed.has(p));
+  const sel=new Map();
   const S=openScreen({title:'מה חסר?',sub:meals.map(m=>m.name).join(' · '),foot:'<button class="qok" type="button" data-add></button>'});
   const ok=S.ov.querySelector('[data-add]');
   const upd=()=>{ok.textContent=sel.size?`הוסף ${sel.size} לרשימה`:'מסמנים מה חסר';};
+  const haveTxt=e=>e?('ברשימה'+(e.note?': '+e.note:'')):'';
+  const inner=p=>{const l=I.items.get(p),e=listed.get(p),q=sel.get(p)||0;
+    return `<span class="cb sq"></span><span class="nm">${esc(l.it.name)}${e?`<span class="have">${esc(haveTxt(e))}</span>`:''}${meals.length>1?`<small>${esc(by.get(p).join(' · '))}</small>`:''}</span>`+
+      (q?`<span class="qc"><button type="button" data-minus aria-label="פחות">−</button><b dir="ltr">${e?'+':''}${q}</b></span>`:'');};
+  const paint=r=>{const p=r.dataset.pid;r.classList.toggle('on',sel.has(p));r.innerHTML=inner(p);};
   if(!pids.length)S.body.innerHTML='<div class="empty">למאכלים האלה עוד אין מרכיבים.<br>מוסיפים דרך ⋯ ← עריכת מרכיבים.</div>';
   else{
-    let h=avail.length?'<div class="pk-tools"><button class="linkbtn r" type="button" data-all>סמן הכל</button></div>':'',cur=null;
+    let h=avail.length?'<div class="pk-tools"><button class="linkbtn r" type="button" data-all>סמן את כל מה שאין ברשימה</button></div>':'',cur=null;
     pids.forEach(p=>{const l=I.items.get(p);
       if(l.s!==cur){if(cur)h+='</div></div>';cur=l.s;h+=`<div class="grp"><div class="grp-h">${secLabel(cur)}</div><div class="card">`;}
-      const dis=inList.has(p);
-      h+=`<div class="pk-row${dis?' dis':''}" data-pid="${p}"><span class="cb sq"></span><span class="nm">${esc(l.it.name)}${dis?'<span class="inl">✓ כבר ברשימה</span>':''}${meals.length>1?`<small>${esc(by.get(p).join(' · '))}</small>`:''}</span></div>`;
+      h+=`<div class="pk-row" data-pid="${p}">${inner(p)}</div>`;
     });
     S.body.innerHTML=h+'</div></div>';
   }
   S.body.addEventListener('click',e=>{
     const all=e.target.closest('[data-all]');
-    if(all){const every=avail.every(p=>sel.has(p));avail.forEach(p=>every?sel.delete(p):sel.add(p));
-      S.body.querySelectorAll('.pk-row:not(.dis)').forEach(r=>r.classList.toggle('on',sel.has(r.dataset.pid)));all.textContent=every?'סמן הכל':'נקה הכל';upd();return;}
-    const r=e.target.closest('.pk-row');if(!r||r.classList.contains('dis'))return;const p=r.dataset.pid;
-    if(sel.has(p))sel.delete(p);else sel.add(p);r.classList.toggle('on',sel.has(p));upd();
+    if(all){const every=avail.every(p=>sel.has(p));avail.forEach(p=>{if(every)sel.delete(p);else if(!sel.has(p))sel.set(p,1);});
+      S.body.querySelectorAll('.pk-row').forEach(paint);all.textContent=every?'סמן את כל מה שאין ברשימה':'נקה הכל';upd();return;}
+    const r=e.target.closest('.pk-row');if(!r)return;const p=r.dataset.pid;
+    if(e.target.closest('[data-minus]')){const q=(sel.get(p)||0)-1;if(q>0)sel.set(p,q);else sel.delete(p);}
+    else sel.set(p,Math.min(99,(sel.get(p)||0)+1));
+    paint(r);upd();
   });
   ok.addEventListener('click',()=>{
     if(!sel.size)return toast('לא סומן אף מרכיב');
     pushUndo(`הוספה מ${meals.map(m=>m.name).join(', ')}`);
     let n=0;const I2=index();
     pids.filter(p=>sel.has(p)).forEach(p=>{const l=I2.items.get(p);if(!l)return;l.it.uses=(l.it.uses||0)+1;
-      const ex=state.list.find(e=>e.pid===p);
-      if(ex){ex.checked=false;ex.checkedAt=0;}else state.list.push({id:uid(),pid:p,name:l.it.name,sid:null,note:'',checked:false,addedAt:Date.now(),checkedAt:0});n++;});
+      const q=sel.get(p),ex=state.list.find(e=>e.pid===p);
+      if(ex&&!ex.checked){
+        // מוסיף לכמות הקיימת (פריט בלי כמות נחשב 1)
+        if(!ex.note||/^\d+$/.test(ex.note))ex.note=String((+ex.note||1)+q);else ex.note=`${ex.note} +${q}`;
+      }else if(ex){ex.checked=false;ex.checkedAt=0;ex.note=q>1?String(q):'';}
+      else state.list.push({id:uid(),pid:p,name:l.it.name,sid:null,note:q>1?String(q):'',checked:false,addedAt:Date.now(),checkedAt:0});
+      n++;});
     mealSel.clear();S.close();setTab('list');commit();toast(`נוספו ${n} פריטים לרשימה`);
   });
   upd();
@@ -1012,8 +1109,9 @@ function renderBackup(){
   </div>
   <div class="bcard"><h3>📊 במאגר</h3><p>${state.sections.length} מחלקות · ${items} פריטים · ${state.list.filter(e=>!e.checked).length} פתוחים ברשימה</p>
     <button class="btn wide" type="button" data-act="loadlist">📥 טען רשימת קניות מקובץ JSON</button>
-    <button class="btn wide" type="button" data-act="share">📤 שתף / העתק את הרשימה כטקסט</button></div>
-  <div class="bcard"><h3>⚠️ איפוס</h3><p>מחזיר את המאגר לגרסת הבסיס (הגיבוי מ־8.12.2026) ומרוקן את הרשימה. המאכלים נשמרים. כדאי לגבות לפני.</p>
+    <button class="btn wide" type="button" data-act="copy">📋 העתק רשימה (להדבקה בוואטסאפ)</button>
+    <button class="btn wide" type="button" data-act="paste">📥 הדבק רשימה (מוסיף לרשימה שלי)</button></div>
+  <div class="bcard"><h3>⚠️ איפוס</h3><p>מחזיר את המאגר לגרסת הבסיס (הגיבוי מ־13.12.2026) ומרוקן את הרשימה. המאכלים נשמרים. כדאי לגבות לפני.</p>
     <button class="btn danger wide" type="button" data-act="reset">איפוס למאגר ההתחלתי</button></div>`;
 }
 async function checkPersist(){
@@ -1104,6 +1202,11 @@ function bind(){
       dragSort(e,el,cont,null,(from,to)=>{if(from!==to&&to>=0){const s=state.sections.find(x=>x.id===sid);moveIdx(s.items,from,to);commit();}});
     }
   });
+  $('#newMealBtn').addEventListener('click',newMeal);
+  const mq=$('#mealq'),mqc=$('#mealqClr');
+  mq.addEventListener('input',()=>{mqc.hidden=!mq.value;renderMeals();});
+  ['pointerdown','mousedown'].forEach(ev=>mqc.addEventListener(ev,e=>e.preventDefault()));
+  mqc.addEventListener('click',()=>{mq.value='';mqc.hidden=true;mq.focus();renderMeals();});
   $('#meals').addEventListener('click',e=>{
     if(e.target.closest('[data-act=newmeal]'))return newMeal();
     const row=e.target.closest('.meal');if(!row)return;const mid=row.dataset.mid;
@@ -1115,8 +1218,10 @@ function bind(){
     if(a.dataset.act==='backup')doBackup();
     else if(a.dataset.act==='restore')$('#fileIn').click();
     else if(a.dataset.act==='share')shareList();
+    else if(a.dataset.act==='copy')copyList();
+    else if(a.dataset.act==='paste')pasteListFlow();
     else if(a.dataset.act==='loadlist')$('#listIn').click();
-    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר יחזור לגרסת הבסיס (הגיבוי מ־8.12) והרשימה תתרוקן. המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;normalize();commit();toast('אופס',undoTo(snap));}}
+    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר יחזור לגרסת הבסיס (הגיבוי מ־13.12) והרשימה תתרוקן. המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;normalize();commit();toast('אופס',undoTo(snap));}}
   });
   $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f);});
   $('#listIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importListFile(f);});
