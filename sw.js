@@ -1,7 +1,7 @@
 // מאפשר לאפליקציה לעבוד גם בלי קליטה בסופר.
 // אחרי עדכון קבצים בגיט, כדאי להעלות את מספר הגרסה כאן.
-const CACHE = 'supermarket-v18';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'supermarket-v19';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './zxing-browser.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

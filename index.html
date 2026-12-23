@@ -210,6 +210,9 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 .hitems{max-height:46vh;overflow:auto}
 .hitems div{padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .hitems small{color:var(--mut);font-size:12px}
+.dueb{border:0;background:var(--acc2);color:var(--acc);font-weight:700;font-size:13px;border-radius:10px;padding:7px 10px;position:relative}
+.dueb .bdg{background:var(--danger);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;margin-inline-start:4px}
+.scanwrap video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
 .addlog{margin-top:8px;font-size:14px;color:var(--mut);max-height:30vh;overflow:auto}
 .addlog div{padding:4px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:#222;color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:200;max-width:92vw;font-size:15px}
@@ -219,7 +222,7 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header class="top">
-  <div class="hrow"><h1><span id="title">רשימת קניות</span> <small id="ver" class="ver"></small></h1><span id="count" class="count"></span><button class="undob" id="undoBtn" type="button" hidden>↶ בטל</button><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
+  <div class="hrow"><h1><span id="title">רשימת קניות</span> <small id="ver" class="ver"></small></h1><span id="count" class="count"></span><button class="dueb" id="dueBtn" type="button" title="המלצות חוסרים">💡<span class="bdg" id="dueBdg" hidden></span></button><button class="dueb" id="scanBtn" type="button" title="סריקת ברקוד">📷</button><button class="undob" id="undoBtn" type="button" hidden>↶ בטל</button><button class="iconbtn" id="hmenu" type="button" aria-label="אפשרויות">⋯</button></div>
   <div class="adder" id="adder">
     <input id="q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" placeholder="מה צריך? (אפשר עם כמות: גזר 6)">
     <button class="qclear" id="qclear" type="button" aria-label="נקה" hidden>✕</button>
@@ -269,7 +272,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v18';
+const APP_VERSION='v19';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -336,7 +339,7 @@ function sanitizeSections(arr){
   return (arr||[]).filter(s=>s&&typeof s==='object').map(s=>({
     id:String(s.id||uid()),name:String(s.name||'ללא שם'),type:s.type==='מדף'?'מדף':'מחלקה',
     mirrorOf:s.mirrorOf||null,staging:!!s.staging,
-    items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0})).filter(it=>it.name)
+    items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0,barcode:it.barcode?String(it.barcode):'',reorderDays:+it.reorderDays||0})).filter(it=>it.name)
   }));
 }
 function sanitizeList(arr){
@@ -449,7 +452,7 @@ function undoLast(){
   selected.clear();selectMode=false;normalize();commit();toast('בוטל: '+h.label);
 }
 function commit(){save();renderAll();}
-function renderAll(){renderList();renderDB();renderMeals();renderBackup();renderNav();}
+function renderAll(){renderList();renderDB();renderMeals();renderBackup();renderNav();renderDueBtn();}
 /* פס פעולה תחתון משותף: בחירה ברשימה / במאגר / מאכלים */
 function renderBulk(){
   let show=false,txt='',go='',no='סיום',goOn=false;
@@ -607,6 +610,130 @@ async function bulkAssign(){
   }
   selected.clear();selectMode=false;commit();toast(`${ids.length} פריטים הועברו ל${secText(t)} (גם במאגר)`);
 }
+
+/* ---------- ניבוי חוסרים ---------- */
+function lastBoughtMap(){
+  const m=new Map();
+  for(const x of (state.history||[]))for(const it of x.items){
+    const t=Math.max(x.clearedAt||0,it.checkedAt||0);
+    if(it.pid)m.set(it.pid,Math.max(m.get(it.pid)||0,t));
+    const k='n:'+norm(it.name);m.set(k,Math.max(m.get(k)||0,t));
+  }
+  return m;
+}
+function dueItems(){
+  const last=lastBoughtMap(),inList=new Set(state.list.filter(e=>!e.checked&&e.pid).map(e=>e.pid));
+  const out=[],waiting=[];
+  for(const s of state.sections)for(const it of s.items){
+    if(!it.reorderDays||inList.has(it.id))continue;
+    const t=last.get(it.id)||last.get('n:'+norm(it.name))||0;
+    if(!t){waiting.push({s,it,last:0});continue;}
+    const days=Math.floor((Date.now()-t)/864e5);
+    if(days>=it.reorderDays)out.push({s,it,last:t,days});
+  }
+  return {due:out.sort((a,b)=>b.days/b.it.reorderDays-a.days/a.it.reorderDays),waiting};
+}
+function renderDueBtn(){
+  const b=$('#dueBtn'),bdg=$('#dueBdg');if(!b)return;
+  b.hidden=tab!=='list';$('#scanBtn').hidden=tab!=='list';
+  const n=state?dueItems().due.length:0;
+  bdg.hidden=!n;bdg.textContent=n;
+}
+async function dueFlow(){
+  const {due,waiting}=dueItems();
+  if(!due.length&&!waiting.length)
+    return toast('אין המלצות כרגע. מגדירים למוצר “המלצת חוסר” מתפריט הפריט במאגר');
+  const r=await modal({title:'💡 המלצות חוסרים',
+    html:(due.length?`<p>אלה כנראה נגמרו או עומדים להיגמר, לפי הקנייה האחרונה וההגדרה של כל מוצר:</p>
+      <div class="mlist">${due.map((d,i)=>`<label class="chk"><input type="checkbox" name="d" value="${d.it.id}" checked> <span>${esc(d.it.name)} <span class="cnt">· נקנה לפני ${d.days} ימים · המלצה כל ${d.it.reorderDays} · ${esc(secText(d.s))}</span></span></label>`).join('')}</div>`
+      :'<p>שום מוצר לא הגיע עדיין למועד ההמלצה שלו.</p>')
+      +(waiting.length?`<p style="font-size:12.5px">מוגדרים אבל עוד אין קנייה בהיסטוריה: ${esc(waiting.map(w=>w.it.name).join(', '))}</p>`:''),
+    buttons:[{label:'סגור',value:null},
+      ...(due.length?[{label:'🛒 הוסף נבחרים לרשימה',primary:true,value:f=>[...f.querySelectorAll('input[name=d]:checked')].map(x=>x.value)}]:[])]});
+  if(!r||!r.length)return;
+  pushUndo(`הוספת ${r.length} מהמלצות חוסרים`);
+  r.forEach(pid=>addToList(pid,'',true));
+  toast(`נוספו ${r.length} פריטים לרשימה`);
+}
+async function reorderFlow(pid){
+  const loc=index().items.get(pid);if(!loc)return;
+  const cur=loc.it.reorderDays||0;
+  const opts=[0,3,5,7,10,14,21,30,45,60];
+  const v=await sheet(`המלצת חוסר · ${loc.it.name}`,[
+    ...opts.map(d=>({label:(d===cur?'✓ ':'')+(d?`כל ${d} ימים`:'ללא המלצה'),value:String(d)})),
+    {label:'✏️ מספר ימים אחר…',value:'custom'}]);
+  if(v===null||v===undefined)return;
+  let d=+v;
+  if(v==='custom'){const n=await ask('כל כמה ימים להמליץ?',cur?String(cur):'',{ph:'למשל 9'});if(!n)return;d=parseInt(n,10);if(!d||d<1)return toast('מספר לא תקין');}
+  loc.it.reorderDays=d;commit();
+  toast(d?`“${loc.it.name}” יומלץ כל ${d} ימים מהקנייה האחרונה`:`ההמלצה ל“${loc.it.name}” בוטלה`);
+}
+
+/* ---------- סריקת ברקוד ---------- */
+let zxingLoading=null;
+function loadZXing(){
+  if(window.ZXingBrowser)return Promise.resolve();
+  if(!zxingLoading)zxingLoading=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src='zxing-browser.min.js';
+    sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc);});
+  return zxingLoading;
+}
+async function scanFlow(assignPid){
+  const code=await new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='ov';
+    ov.innerHTML=`<div class="mbox scanwrap"><h3>${assignPid?'שיוך ברקוד למוצר':'סריקת ברקוד'}</h3>
+      <div class="mbody"><video playsinline muted></video>
+      <p id="scanMsg">מכוונים את המצלמה לברקוד…</p>
+      <label>או מקלידים ידנית<input name="manual" inputmode="numeric" autocomplete="off" placeholder="מספר ברקוד"></label></div>
+      <div class="mbtns"><button type="button" data-x>ביטול</button><button type="button" class="primary" data-ok>אישור ידני</button></div></div>`;
+    document.body.appendChild(ov);
+    const video=ov.querySelector('video'),msg=ov.querySelector('#scanMsg');
+    let controls=null,done=false;
+    const finish=v=>{if(done)return;done=true;try{controls&&controls.stop();}catch(e){}
+      try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop());}catch(e){}
+      ov.remove();resolve(v);};
+    ov.querySelector('[data-x]').onclick=()=>finish(null);
+    ov.querySelector('[data-ok]').onclick=()=>{const v=ov.querySelector('[name=manual]').value.trim();if(v)finish(v);};
+    (async()=>{
+      try{
+        await loadZXing();
+        const reader=new ZXingBrowser.BrowserMultiFormatReader();
+        controls=await reader.decodeFromConstraints(
+          {video:{facingMode:'environment'}},video,
+          (result,err)=>{if(result)finish(result.getText());});
+      }catch(e){msg.textContent='לא הצלחתי לפתוח מצלמה. אפשר להקליד את הברקוד ידנית.';}
+    })();
+  });
+  if(!code)return;
+  if(assignPid){
+    const loc=index().items.get(assignPid);if(!loc)return;
+    const dup=state.sections.flatMap(s=>s.items).find(it=>it.barcode===code&&it.id!==assignPid);
+    if(dup&&!(await confirmBox('הברקוד כבר משויך',`הברקוד שייך ל“${dup.name}”. להעביר אותו ל“${loc.it.name}”?`,'העבר')))return;
+    if(dup)dup.barcode='';
+    loc.it.barcode=code;commit();toast(`הברקוד שויך ל“${loc.it.name}”`);return;
+  }
+  const found=state.sections.flatMap(s=>s.items.map(it=>({s,it}))).find(x=>x.it.barcode===code);
+  if(found){addToList(found.it.id);return;}
+  toast('ברקוד חדש, מחפש מה זה…');
+  let suggested='';
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_he,product_name,brands`);
+    const d=await r.json();const pr=d&&d.product;
+    if(pr)suggested=(pr.product_name_he||pr.product_name||'').trim();
+  }catch(e){}
+  const r=await modal({title:'מוצר חדש מהברקוד',
+    html:`<p>ברקוד ${esc(code)}${suggested?'':' — לא נמצא במאגר הציבורי, כותבים שם ידנית.'}</p>
+      <label>שם המוצר<input name="n" value="${esc(suggested)}" autocomplete="off"></label>
+      <label>מחלקה${secSelect('sid',state.lastSid)}</label>`,
+    buttons:[{label:'ביטול',value:null},{label:'צור והוסף לרשימה',primary:true,value:f=>{
+      const n=f.n.value.trim();if(!n){toast('צריך שם');return;}return {n,sid:f.sid.value};}}]});
+  if(!r)return;
+  const dup=findDup(r.n);
+  if(dup){dup.it.barcode=code;addToList(dup.it.id);toast(`הברקוד שויך ל“${dup.it.name}” הקיים`);return;}
+  const s=state.sections.find(x=>x.id===r.sid);if(!s)return;
+  const it={id:uid(),name:r.n,uses:0,barcode:code,reorderDays:0};s.items.push(it);
+  addToList(it.id);
+}
 function clearDone(){
   const done=state.list.filter(e=>e.checked);if(!done.length)return;
   pushUndo(`ניקוי ${done.length} מסומנים`);const snap=clone(state);
@@ -672,6 +799,8 @@ async function listMenu(){
     {label:'📤 שלח רשימה…',value:'share',disabled:!state.list.some(e=>!e.checked)},
     {label:'☑️ סמן פריטים להעברה למחלקה',value:'selmode',disabled:!state.list.some(e=>!e.checked)},
     {label:'📁 טען רשימה מקובץ JSON',value:'load'},
+    {label:'💡 המלצות חוסרים',value:'due'},
+    {label:'📷 סריקת ברקוד',value:'scan'},
     {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
     {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
   if(v==='copy')copyList();
@@ -679,6 +808,8 @@ async function listMenu(){
   else if(v==='selmode')enterSelect();
   else if(v==='load')$('#listIn').click();
   else if(v==='share')shareList();
+  else if(v==='due')dueFlow();
+  else if(v==='scan')scanFlow(null);
   else if(v==='clear')clearDone();
   else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
 }
@@ -866,11 +997,15 @@ async function itMenu(pid){
     {label:inList?'✓ כבר ברשימה':'🛒 הוסף לרשימה',value:'list',disabled:!!inList},
     {label:'📝 שינוי שם',value:'rename'},
     {label:'↔️ העבר למחלקה אחרת',value:'move'},
+    {label:'💡 המלצת חוסר: '+(loc.it.reorderDays?`כל ${loc.it.reorderDays} ימים`:'לא מוגדרת'),value:'reorder'},
+    {label:'📷 '+(loc.it.barcode?'ברקוד: '+loc.it.barcode:'שייך ברקוד בסריקה'),value:'barcode'},
     {label:'⤒ לראש המחלקה',value:'top',disabled:loc.ii===0},
     {label:'⤓ לסוף המחלקה',value:'bottom',disabled:loc.ii===loc.s.items.length-1},
     {label:'🗑️ מחק מהמאגר',value:'del',danger:true}]);
   if(v==='list'){addToList(pid);toast(`“${loc.it.name}” נוסף לרשימה`);}
   else if(v==='rename'){const n=await ask('שינוי שם',loc.it.name);if(n){const d=findDup(n,pid);if(d&&!(await confirmBox('שם כפול',`כבר יש “${d.it.name}” ב${secText(d.s)}. לשמור בכל זאת?`,'שמור')))return;loc.it.name=n;state.list.forEach(e=>{if(e.pid===pid)e.name=n;});commit();}}
+  else if(v==='reorder')reorderFlow(pid);
+  else if(v==='barcode')scanFlow(pid);
   else if(v==='move'){const sid=await pickSection(`לאן להעביר את “${loc.it.name}”?`,loc.s.id);if(sid){const snap=clone(state);moveProduct(pid,sid);commit();toast(`הועבר ל${secText(state.sections.find(s=>s.id===sid))}`,undoTo(snap));}}
   else if(v==='top'){moveIdx(loc.s.items,loc.ii,0);commit();}
   else if(v==='bottom'){moveIdx(loc.s.items,loc.ii,loc.s.items.length-1);commit();}
@@ -1289,7 +1424,7 @@ function setTab(t){
   if(t!=='db'){reorderMode=false;dbSel=null;addMode=false;}
   if(t!=='meals')mealSel.clear();
   renderDB();renderMeals();
-  renderList();renderNav();window.scrollTo(0,0);
+  renderList();renderNav();renderDueBtn();window.scrollTo(0,0);
 }
 
 /* ---------- אירועים ---------- */
@@ -1316,6 +1451,8 @@ function bind(){
   ['pointerdown','mousedown'].forEach(ev=>qc.addEventListener(ev,e=>e.preventDefault()));
   qc.addEventListener('click',()=>{q.value='';q.focus();renderSugg();});
   $('#undoBtn').addEventListener('click',undoLast);
+  $('#dueBtn').addEventListener('click',dueFlow);
+  $('#scanBtn').addEventListener('click',()=>scanFlow(null));
   $('#bulkGo').addEventListener('click',()=>tab==='db'?dbBulkMove():tab==='meals'?openMealsCheck([...mealSel]):bulkAssign());
   $('#bulkClear').addEventListener('click',()=>{if(tab==='db')exitDbSel();else if(tab==='meals'){mealSel.clear();renderMeals();}else exitSelect();});
   let swallow=false;
@@ -1395,6 +1532,22 @@ function bind(){
 (async function init(){
   $('#ver').textContent=APP_VERSION;
   state=await load();normalize();bind();renderAll();setTab('list');checkPersist();
+  // הוספה מהירה מהקישור (?add=חלב,לחם) — בשביל קיצור דרך קולי של סירי
+  try{
+    const add=new URLSearchParams(location.search).get('add');
+    if(add){
+      history.replaceState(null,'',location.pathname);
+      const names=add.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);
+      let n=0;
+      for(const raw of names){const {name,note}=parseEntry(raw);if(!name)continue;
+        const dup=findDup(name);
+        if(dup)addToList(dup.it.id,note,true);
+        else if(!state.list.some(e=>!e.pid&&norm(e.name)===norm(name)))
+          state.list.push({id:uid(),pid:null,name,sid:null,note,checked:false,addedAt:Date.now(),checkedAt:0});
+        n++;}
+      if(n){commit();toast(`נוספו ${n} פריטים מהקישור`);}
+    }
+  }catch(e){}
   if(!state.savedAt)save();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     // בודק עדכון בכל חזרה לאפליקציה; כשיש גרסה חדשה — טוען אותה פעם אחת
