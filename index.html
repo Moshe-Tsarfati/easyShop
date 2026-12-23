@@ -131,8 +131,8 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .mbody label.chk{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:15px;margin:0;padding:9px 2px;border-bottom:1px solid var(--line)}
 .mbody label.chk input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .mlist{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-top:4px}
-.mbtns{display:flex;gap:8px;margin-top:18px}
-.mbtns button{flex:1;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;background:var(--bg);color:var(--fg)}
+.mbtns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.mbtns button{flex:1 1 40%;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;background:var(--bg);color:var(--fg)}
 .mbtns button.primary{background:var(--acc);color:#fff}
 .mbtns button.primary.danger{background:var(--danger)}
 .sheet-ov{align-items:flex-end;padding:0}
@@ -203,6 +203,13 @@ body.noscroll{overflow:hidden}
 #bulk .no{background:transparent;color:#bbb}
 body.has-bulk{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+.hlist{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.hlist button{display:block;width:100%;text-align:right;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);padding:11px 12px;font-size:15px}
+.hlist button:first-child{border-top:0}
+.hlist small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitems{max-height:46vh;overflow:auto}
+.hitems div{padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.hitems small{color:var(--mut);font-size:12px}
 .addlog{margin-top:8px;font-size:14px;color:var(--mut);max-height:30vh;overflow:auto}
 .addlog div{padding:4px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:#222;color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:200;max-width:92vw;font-size:15px}
@@ -262,7 +269,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v17';
+const APP_VERSION='v18';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -303,7 +310,7 @@ async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{con
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 
 function buildSeed(){
-  return {v:2,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections:clone(SEED_SECTIONS),list:clone(SEED_LIST),meals:clone(SEED_MEALS),groups:[],collapsed:{}};
+  return {v:2,savedAt:0,lastBackupAt:0,lastSid:null,stagingInit:true,sections:clone(SEED_SECTIONS),list:clone(SEED_LIST),meals:clone(SEED_MEALS),groups:[],history:[],collapsed:{}};
 }
 async function load(){
   let a=null,b=null;
@@ -345,11 +352,18 @@ function sanitizeGroups(arr,secs){
     sectionIds:[...new Set((Array.isArray(g.sectionIds)?g.sectionIds:[]).map(String))].filter(id=>valid.has(id)&&!used.has(id)&&used.add(id))
   })).filter(g=>g.sectionIds.length>=2);
 }
+function sanitizeHistory(arr){
+  return (arr||[]).filter(x=>x&&typeof x==='object'&&Array.isArray(x.items)).map(x=>({
+    id:String(x.id||uid()),clearedAt:+x.clearedAt||0,
+    items:x.items.filter(it=>it&&it.name).map(it=>({pid:it.pid||null,name:String(it.name),sid:it.sid||null,note:String(it.note||''),checkedAt:+it.checkedAt||0,section:String(it.section||'')}))
+  })).filter(x=>x.items.length).slice(0,50);
+}
 function normalize(){
   state.sections=sanitizeSections(state.sections);
   state.list=sanitizeList(state.list);
   state.meals=sanitizeMeals(state.meals);
   state.groups=sanitizeGroups(state.groups,state.sections);
+  state.history=sanitizeHistory(state.history);
   state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
   if(!state.stagingInit){state.sections.forEach(s=>{if(/לשיבוץ/.test(s.name))s.staging=true;});state.stagingInit=true;}
   const I=index();
@@ -593,7 +607,44 @@ async function bulkAssign(){
   }
   selected.clear();selectMode=false;commit();toast(`${ids.length} פריטים הועברו ל${secText(t)} (גם במאגר)`);
 }
-function clearDone(){const n=state.list.filter(e=>e.checked).length;if(!n)return;pushUndo(`ניקוי ${n} מסומנים`);const snap=clone(state);state.list=state.list.filter(e=>!e.checked);commit();toast(`נוקו ${n} פריטים מסומנים`,undoTo(snap));}
+function clearDone(){
+  const done=state.list.filter(e=>e.checked);if(!done.length)return;
+  pushUndo(`ניקוי ${done.length} מסומנים`);const snap=clone(state);
+  const I=index();
+  state.history=[{id:uid(),clearedAt:Date.now(),items:done.map(e=>{const loc=e.pid&&I.items.get(e.pid);
+    return {pid:e.pid||null,name:loc?loc.it.name:e.name,sid:loc?loc.s.id:(e.sid||null),note:e.note||'',checkedAt:e.checkedAt||0,section:loc?secText(loc.s):''};})},
+    ...(state.history||[])].slice(0,50);
+  state.list=state.list.filter(e=>!e.checked);commit();
+  toast(`נוקו ${done.length} פריטים מסומנים · נשמר בהיסטוריה`,undoTo(snap));
+}
+async function historyFlow(){
+  const hist=state.history||[];
+  if(!hist.length)return toast('אין עדיין היסטוריה — היא נוצרת בכל ניקוי מסומנים');
+  const picked=await modal({title:'היסטוריית קניות',
+    html:`<p>כל ניקוי מסומנים נשמר כאן. לוחצים על רשומה כדי לראות מה נקנה ולשחזר.</p><div class="hlist">${hist.map(x=>`<button type="button" data-hid="${x.id}"><b>${fmtDate(x.clearedAt)}</b> · ${x.items.length} פריטים<small>${esc(x.items.map(it=>it.name).join(', '))}</small></button>`).join('')}</div>`,
+    buttons:[{label:'סגור',value:null}],
+    init:(form,close)=>{form.querySelectorAll('[data-hid]').forEach(b=>b.onclick=()=>close(b.dataset.hid));}});
+  if(!picked)return;
+  const entry=(state.history||[]).find(x=>x.id===picked);if(!entry)return;
+  const v=await modal({title:`נקנה · ${fmtDate(entry.clearedAt)}`,
+    html:`<div class="hitems">${entry.items.map(it=>`<div>${esc(it.name)}${it.note?` <span class="note">${esc(it.note)}</span>`:''}${it.section?`<br><small>${esc(it.section)}</small>`:''}</div>`).join('')}</div>`,
+    buttons:[{label:'סגור',value:null},{label:'🗑️ מחק רשומה',danger:true,value:'del'},
+      {label:'🛒 הוסף כלא־נקנו',value:'open'},{label:'↩️ שחזר כמסומנים',primary:true,value:'checked'}]});
+  if(!v)return;
+  const snap=clone(state);
+  if(v==='del'){state.history=state.history.filter(x=>x.id!==entry.id);commit();toast('הרשומה נמחקה',undoTo(snap));return;}
+  const I=index();let added=0,skipped=0;
+  for(const it of entry.items){
+    const pid=it.pid&&I.items.has(it.pid)?it.pid:null;
+    const ex=state.list.find(e=>pid?e.pid===pid:(!e.pid&&norm(e.name)===norm(it.name)));
+    if(ex){if(v==='checked'){ex.checked=true;ex.checkedAt=it.checkedAt||Date.now();}else{ex.checked=false;ex.checkedAt=0;}skipped++;continue;}
+    state.list.push({id:uid(),pid,name:pid?I.items.get(pid).it.name:it.name,sid:pid?null:(it.sid||null),note:it.note||'',
+      checked:v==='checked',addedAt:Date.now(),checkedAt:v==='checked'?(it.checkedAt||Date.now()):0});
+    added++;
+  }
+  setTab('list');commit();
+  toast(`שוחזרו ${added} פריטים${skipped?` · ${skipped} כבר היו ברשימה ועודכנו`:''}`,undoTo(snap));
+}
 async function rowMenu(eid){
   const e=state.list.find(x=>x.id===eid);if(!e)return;
   const I=index(),loc=e.pid&&I.items.get(e.pid),name=loc?loc.it.name:e.name;
@@ -1136,7 +1187,7 @@ async function saveFile(name,text){
 }
 async function doBackup(){
   const d=new Date();const name=`supermarket-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
-  const data={app:APP_ID,version:2,exportedAt:d.toISOString(),sections:state.sections,list:state.list,meals:state.meals,groups:state.groups||[]};
+  const data={app:APP_ID,version:2,exportedAt:d.toISOString(),sections:state.sections,list:state.list,meals:state.meals,groups:state.groups||[],history:state.history||[]};
   if(await saveFile(name,JSON.stringify(data,null,1))){state.lastBackupAt=Date.now();save();renderAll();toast('הגיבוי נשמר לקובץ');}
 }
 async function restoreFile(f){
@@ -1148,7 +1199,7 @@ async function restoreFile(f){
   if(!v)return;
   if(!(await confirmBox('לשחזר?','המידע הנוכחי יוחלף במידע מהקובץ. אפשר לבטל מיד אחרי.','שחזר',true)))return;
   const snap=clone(state);
-  if(v!=='list'){state.sections=sanitizeSections(d.sections);if(Array.isArray(d.meals))state.meals=sanitizeMeals(d.meals);state.groups=sanitizeGroups(d.groups,state.sections);}
+  if(v!=='list'){state.sections=sanitizeSections(d.sections);if(Array.isArray(d.meals))state.meals=sanitizeMeals(d.meals);state.groups=sanitizeGroups(d.groups,state.sections);if(v==='all'&&Array.isArray(d.history))state.history=sanitizeHistory(d.history);}
   if(v!=='db')state.list=sanitizeList(d.list);
   normalize();commit();toast('שוחזר מהגיבוי',undoTo(snap));
 }
@@ -1202,6 +1253,10 @@ function renderBackup(){
     <p class="${state.lastBackupAt?(nb?'warn':'ok'):'warn'}">גיבוי אחרון: ${state.lastBackupAt?fmtDate(state.lastBackupAt):'עדיין לא בוצע'}${nb&&state.lastBackupAt?' · היו שינויים מאז':''}</p>
     <button class="btn primary wide" type="button" data-act="backup">⬇️ גבה עכשיו</button>
     <button class="btn wide" type="button" data-act="restore">⬆️ שחזר מקובץ גיבוי</button>
+  </div>
+  <div class="bcard"><h3>🧾 היסטוריית קניות</h3>
+    <p>${(state.history||[]).length?`נשמרו ${(state.history||[]).length} ניקויי מסומנים. אפשר לראות מה נקנה בכל פעם ולשחזר לרשימה.`:'עדיין אין היסטוריה. בכל פעם שתנקה מסומנים, הרשימה שנוקתה תישמר כאן.'}</p>
+    <button class="btn wide" type="button" data-act="history">👁️ צפה בהיסטוריה</button>
   </div>
   <div class="bcard"><h3>📦 אחסון בדפדפן</h3>
     <p>הנתונים נשמרים בשני מקומות בדפדפן (IndexedDB ו־localStorage), ונטענת תמיד הגרסה העדכנית מביניהם.</p>
@@ -1326,10 +1381,11 @@ function bind(){
     if(a.dataset.act==='backup')doBackup();
     else if(a.dataset.act==='restore')$('#fileIn').click();
     else if(a.dataset.act==='share')shareList();
+    else if(a.dataset.act==='history')historyFlow();
     else if(a.dataset.act==='copy')copyList();
     else if(a.dataset.act==='paste')pasteListFlow();
     else if(a.dataset.act==='loadlist')$('#listIn').click();
-    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר והרשימה יחזרו לגרסת הבסיס (הגיבוי מ־23.12). המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;normalize();commit();toast('אופס',undoTo(snap));}}
+    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר והרשימה יחזרו לגרסת הבסיס (הגיבוי מ־23.12). המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals,history=state.history;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;state.history=history;normalize();commit();toast('אופס',undoTo(snap));}}
   });
   $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f);});
   $('#listIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importListFile(f);});
