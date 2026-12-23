@@ -311,7 +311,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v25';
+const APP_VERSION='v26';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -378,7 +378,7 @@ function sanitizeSections(arr){
   return (arr||[]).filter(s=>s&&typeof s==='object').map(s=>({
     id:String(s.id||uid()),name:String(s.name||'ללא שם'),type:s.type==='מדף'?'מדף':'מחלקה',
     mirrorOf:s.mirrorOf||null,staging:!!s.staging,
-    items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0,barcode:it.barcode?String(it.barcode):'',reorderDays:+it.reorderDays||0})).filter(it=>it.name)
+    items:(Array.isArray(s.items)?s.items:[]).filter(Boolean).map(it=>({id:String(it.id||uid()),name:String(it.name||''),uses:+it.uses||0,barcode:it.barcode?String(it.barcode):'',reorderDays:+it.reorderDays||0,learnScore:(it.learnScore==null?null:+it.learnScore),learnN:+it.learnN||0})).filter(it=>it.name)
   }));
 }
 function sanitizeList(arr){
@@ -407,6 +407,7 @@ function normalize(){
   state.groups=sanitizeGroups(state.groups,state.sections);
   state.history=sanitizeHistory(state.history);
   if(state.inboxTopic)ensureInbox();
+  if(!state.learnInit){state.learnInit=true;[...(state.history||[])].reverse().forEach(en=>learnFromTrip(en.items));}
   state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
   if(!state.stagingInit){state.sections.forEach(s=>{if(/לשיבוץ/.test(s.name))s.staging=true;});state.stagingInit=true;}
   const I=index();
@@ -777,6 +778,44 @@ async function scanFlow(assignPid){
   const it={id:uid(),name:r.n,uses:0,barcode:code,reorderDays:0};s.items.push(it);
   addToList(it.id);
 }
+
+/* ---------- למידת סדר בתוך מחלקה ----------
+   לומד מהסדר שבו סומנו פריטים בכל קנייה, ומסדר מחדש רק בתוך
+   המחלקה. מחלקות עצמן לא זזות לעולם. */
+function learnFromTrip(items){
+  if(state.learnOrder===false)return;
+  const I=index(),bySec=new Map();
+  for(const it of items){
+    const loc=it.pid&&I.items.get(it.pid);if(!loc)continue;
+    if(!bySec.has(loc.s.id))bySec.set(loc.s.id,[]);
+    bySec.get(loc.s.id).push({it:loc.it,sec:loc.s,t:it.checkedAt||0});
+  }
+  for(const [sid,arr] of bySec){
+    if(arr.length<2)continue;
+    arr.sort((a,b)=>a.t-b.t);
+    arr.forEach((x,i)=>{
+      const pos=arr.length>1?i/(arr.length-1):0.5;
+      const n=x.it.learnN||0;
+      x.it.learnScore=n?x.it.learnScore*0.65+pos*0.35:pos;
+      x.it.learnN=n+1;
+    });
+    reorderSectionLearned(arr[0].sec);
+  }
+}
+function reorderSectionLearned(sec){
+  const items=sec.items,len=items.length;
+  if(len<3)return;
+  const learned=items.filter(it=>it.learnN>0);
+  if(learned.length<3)return;
+  const keyed=items.map((it,i)=>{
+    const cur=len>1?i/(len-1):0.5;
+    if(!it.learnN)return {it,key:cur};
+    const w=1/(1+it.learnN*0.6);
+    return {it,key:cur*w+it.learnScore*(1-w)};
+  });
+  keyed.sort((a,b)=>a.key-b.key);
+  sec.items=keyed.map(x=>x.it);
+}
 function clearDone(){
   const done=state.list.filter(e=>e.checked);if(!done.length)return;
   pushUndo(`ניקוי ${done.length} מסומנים`);const snap=clone(state);
@@ -784,6 +823,7 @@ function clearDone(){
   state.history=[{id:uid(),clearedAt:Date.now(),items:done.map(e=>{const loc=e.pid&&I.items.get(e.pid);
     return {pid:e.pid||null,name:loc?loc.it.name:e.name,sid:loc?loc.s.id:(e.sid||null),note:e.note||'',checkedAt:e.checkedAt||0,section:loc?secText(loc.s):''};})},
     ...(state.history||[])].slice(0,50);
+  learnFromTrip(state.history[0].items);
   state.list=state.list.filter(e=>!e.checked);commit();
   toast(`נוקו ${done.length} פריטים מסומנים · נשמר בהיסטוריה`,undoTo(snap));
 }
@@ -1386,7 +1426,8 @@ async function saveFile(name,text){
 }
 async function doBackup(){
   const d=new Date();const name=`supermarket-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
-  const data={app:APP_ID,version:2,exportedAt:d.toISOString(),sections:state.sections,list:state.list,meals:state.meals,groups:state.groups||[],history:state.history||[]};
+  const data={app:APP_ID,version:3,exportedAt:d.toISOString(),sections:state.sections,list:state.list,meals:state.meals,groups:state.groups||[],history:state.history||[],
+    settings:{inboxTopic:state.inboxTopic||null,inboxSince:state.inboxSince||0,inboxSeen:state.inboxSeen||[],cooked:state.cooked||{},eatDays:state.eatDays||7,learnOrder:state.learnOrder!==false,learnInit:!!state.learnInit,collapsed:state.collapsed||{},lastSid:state.lastSid||null}};
   if(await saveFile(name,JSON.stringify(data,null,1))){state.lastBackupAt=Date.now();save();renderAll();toast('הגיבוי נשמר לקובץ');}
 }
 async function restoreFile(f){
@@ -1398,7 +1439,17 @@ async function restoreFile(f){
   if(!v)return;
   if(!(await confirmBox('לשחזר?','המידע הנוכחי יוחלף במידע מהקובץ. אפשר לבטל מיד אחרי.','שחזר',true)))return;
   const snap=clone(state);
-  if(v!=='list'){state.sections=sanitizeSections(d.sections);if(Array.isArray(d.meals))state.meals=sanitizeMeals(d.meals);state.groups=sanitizeGroups(d.groups,state.sections);if(v==='all'&&Array.isArray(d.history))state.history=sanitizeHistory(d.history);}
+  if(v!=='list'){state.sections=sanitizeSections(d.sections);if(Array.isArray(d.meals))state.meals=sanitizeMeals(d.meals);state.groups=sanitizeGroups(d.groups,state.sections);if(v==='all'&&Array.isArray(d.history))state.history=sanitizeHistory(d.history);
+    const st=d.settings||{};
+    if(st.cooked)state.cooked=st.cooked;
+    if(v==='all'){
+      if(st.inboxTopic){state.inboxTopic=st.inboxTopic;state.inboxSince=st.inboxSince||0;state.inboxSeen=Array.isArray(st.inboxSeen)?st.inboxSeen:[];}
+      if(st.eatDays)state.eatDays=st.eatDays;
+      if(st.learnOrder!==undefined)state.learnOrder=st.learnOrder!==false;
+      if(st.learnInit!==undefined)state.learnInit=!!st.learnInit;
+      if(st.collapsed)state.collapsed=st.collapsed;
+      if(st.lastSid)state.lastSid=st.lastSid;
+    }}
   if(v!=='db')state.list=sanitizeList(d.list);
   normalize();commit();toast('שוחזר מהגיבוי',undoTo(snap));
 }
@@ -1682,10 +1733,14 @@ function renderBackup(){
   const nb=needsBackup();
   $('#backup').innerHTML=`
   <div class="bcard"><h3>💾 גיבוי לקובץ</h3>
-    <p>קובץ אחד שכולל את <b>המאגר המעודכן</b> (מחלקות, איגודים לטורים/שורות/אזורים, סדר, פריטים), את <b>המאכלים</b> ואת <b>הרשימה הנוכחית</b>.</p>
+    <p>קובץ אחד שכולל הכול: <b>המאגר</b> (מחלקות, איגודים, סדר המוצרים, ברקודים, הגדרות חיזוי חוסרים ונתוני למידת הסדר), <b>המאכלים</b>, <b>הרשימה הנוכחית</b>, <b>היסטוריית הקניות</b>, מה הוכן לאחרונה, והגדרות התיבה הקולית.</p>
     <p class="${state.lastBackupAt?(nb?'warn':'ok'):'warn'}">גיבוי אחרון: ${state.lastBackupAt?fmtDate(state.lastBackupAt):'עדיין לא בוצע'}${nb&&state.lastBackupAt?' · היו שינויים מאז':''}</p>
     <button class="btn primary wide" type="button" data-act="backup">⬇️ גבה עכשיו</button>
     <button class="btn wide" type="button" data-act="restore">⬆️ שחזר מקובץ גיבוי</button>
+  </div>
+  <div class="bcard"><h3>🧠 למידת סדר במחלקות</h3>
+    <p>האפליקציה לומדת מהסדר שבו אתה מסמן פריטים בכל קנייה ומסדרת את המוצרים <b>בתוך כל מחלקה</b> בהדרגה. המחלקות עצמן לא זזות לעולם.</p>
+    <button class="btn wide" type="button" data-act="learntoggle">${state.learnOrder===false?'▶️ הפעל למידת סדר':'⏸️ כבה למידת סדר'}</button>
   </div>
   <div class="bcard"><h3>🧾 היסטוריית קניות</h3>
     <p>${(state.history||[]).length?`נשמרו ${(state.history||[]).length} ניקויי מסומנים. אפשר לראות מה נקנה בכל פעם ולשחזר לרשימה.`:'עדיין אין היסטוריה. בכל פעם שתנקה מסומנים, הרשימה שנוקתה תישמר כאן.'}</p>
@@ -1825,6 +1880,7 @@ function bind(){
     else if(a.dataset.act==='restore')$('#fileIn').click();
     else if(a.dataset.act==='share')shareList();
     else if(a.dataset.act==='history')historyFlow();
+    else if(a.dataset.act==='learntoggle'){state.learnOrder=state.learnOrder===false;commit();toast(state.learnOrder?'למידת הסדר הופעלה':'למידת הסדר כובתה');}
     else if(a.dataset.act==='copyinbox'){ensureInbox();try{await navigator.clipboard.writeText('https://ntfy.sh/'+state.inboxTopic);toast('כתובת התיבה הועתקה');}catch(e){toast('ההעתקה נכשלה, אפשר להעתיק ידנית');}}
     else if(a.dataset.act==='pollinbox'){await pollInbox();toast('הבדיקה הסתיימה');}
     else if(a.dataset.act==='copy')copyList();
