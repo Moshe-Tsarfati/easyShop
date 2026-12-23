@@ -245,6 +245,7 @@ body.has-bulk #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
   </section>
   <section id="tab-meals" class="tab">
     <button class="btn primary wide" type="button" id="newMealBtn">＋ מאכל חדש</button>
+    <button class="btn wide" type="button" id="eatBtn">🍳 מה לאכול היום?</button>
     <div class="srch"><input id="mealq" type="text" placeholder="🔍 חיפוש מאכל" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="qclear" type="button" id="mealqClr" aria-label="נקה" hidden>✕</button></div>
     <p class="hint">מסמנים מאכל אחד או כמה ולוחצים “המשך”. אחר כך בוחרים אילו מהמרכיבים חסרים ובאיזו כמות, והם נכנסים לרשימה.</p>
     <div id="meals"></div>
@@ -272,7 +273,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v20';
+const APP_VERSION='v21';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -802,6 +803,7 @@ async function listMenu(){
     {label:'📁 טען רשימה מקובץ JSON',value:'load'},
     {label:'💡 המלצות חוסרים',value:'due'},
     {label:'📷 סריקת ברקוד',value:'scan'},
+    {label:'🍳 מה לאכול היום?',value:'eat'},
     {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
     {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
   if(v==='copy')copyList();
@@ -811,6 +813,7 @@ async function listMenu(){
   else if(v==='share')shareList();
   else if(v==='due')dueFlow();
   else if(v==='scan')scanFlow(null);
+  else if(v==='eat')eatFlow();
   else if(v==='clear')clearDone();
   else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
 }
@@ -1421,6 +1424,68 @@ async function pollInbox(){
     if(added){commit();toast(`🎙️ נוספו ${added} פריטים מהקיצור הקולי`);}else save();
   }catch(e){}finally{inboxBusy=false;}
 }
+
+/* ---------- מה לאכול היום ---------- */
+function eatFlow(){
+  const I=index();
+  const meals=state.meals.filter(m=>m.items.some(pid=>I.items.has(pid)));
+  if(!meals.length){toast('אין עדיין מאכלים עם מרכיבים');return;}
+  let days=state.eatDays||7;
+  const scr=openScreen({title:'🍳 מה לאכול היום?',sub:'לפי מה שקנית לאחרונה',foot:`<button class="btn" type="button" data-surprise>🎲 הפתע אותי</button><button class="btn primary" type="button" data-close>סגור</button>`});
+  const draw=()=>{
+    const cutoff=Date.now()-days*864e5;
+    const home=new Set(),homeNames=new Set();
+    for(const en of state.history||[]){
+      if(en.clearedAt<cutoff)continue;
+      for(const it of en.items){if(it.pid)home.add(it.pid);homeNames.add(norm(it.name));}
+    }
+    for(const e of state.list)if(e.checked){if(e.pid)home.add(e.pid);homeNames.add(norm(e.name));}
+    const cooked=state.cooked||{};
+    const scored=meals.map(m=>{
+      const ings=m.items.filter(pid=>I.items.has(pid));
+      const have=ings.filter(pid=>home.has(pid)||homeNames.has(norm(I.items.get(pid).it.name)));
+      const missing=ings.filter(pid=>!have.includes(pid));
+      const lastCooked=cooked[m.id]||0;
+      const recentCook=Date.now()-lastCooked<2*864e5;
+      return {m,ings,have,missing,score:ings.length?have.length/ings.length:0,recentCook,lastCooked};
+    }).sort((a,b)=>(a.recentCook-b.recentCook)||(b.score-a.score)||(a.missing.length-b.missing.length));
+    const chip=d=>`<button class="btn${d===days?' primary':''}" type="button" data-days="${d}" style="flex:1">${d} ימים</button>`;
+    const row=s=>{
+      const miss=s.missing.map(pid=>esc(I.items.get(pid).it.name)).join(', ');
+      const badge=s.score===1?'✅ יש הכול בבית':s.missing.length<=2?`כמעט — חסר ${s.missing.length}`:`יש ${s.have.length} מתוך ${s.ings.length}`;
+      const cookedNote=s.recentCook?` · הוכן ${fmtDate(s.lastCooked)}`:'';
+      return `<div class="card" style="padding:12px 14px;margin-bottom:10px${s.recentCook?';opacity:.55':''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(s.m.name)}</b><small>${badge}${cookedNote}</small></div>
+        ${miss?`<small style="display:block;margin-top:4px">חסר: ${miss}</small>`:''}
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn primary" type="button" data-cook="${s.m.id}" style="flex:1">😋 בחרתי את זה</button>
+          ${s.missing.length?`<button class="btn" type="button" data-addmiss="${s.m.id}" style="flex:1">🛒 הוסף חסרים לרשימה</button>`:''}
+        </div></div>`;
+    };
+    scr.body.innerHTML=`<p class="hint">מחשב לפי קניות שנוקו מהרשימה ב־${days} הימים האחרונים ופריטים שסומנו עכשיו. זו הערכה של מה שיש בבית, לא מלאי מדויק.</p>
+      <div style="display:flex;gap:8px;margin-bottom:12px">${[3,7,14,30].map(chip).join('')}</div>
+      ${!(state.history||[]).length?'<p class="hint">עדיין אין היסטוריית קניות, אז ההצעות לא יודעות מה יש בבית. אחרי הקנייה הראשונה שתנקה מהרשימה, זה יתחיל לעבוד.</p>':''}
+      ${scored.map(row).join('')}`;
+    scr.body.querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{days=+b.dataset.days;state.eatDays=days;save();draw();}));
+    scr.body.querySelectorAll('[data-cook]').forEach(b=>b.addEventListener('click',()=>{
+      const s=scored.find(x=>x.m.id===b.dataset.cook);
+      state.cooked=state.cooked||{};state.cooked[s.m.id]=Date.now();commit();
+      toast(`בתיאבון! ${s.m.name} 😋`);scr.close();
+    }));
+    scr.body.querySelectorAll('[data-addmiss]').forEach(b=>b.addEventListener('click',()=>{
+      const s=scored.find(x=>x.m.id===b.dataset.addmiss);
+      s.missing.forEach(pid=>addToList(pid,'',true));commit();
+      toast(`נוספו ${s.missing.length} מרכיבים חסרים לרשימה`);draw();
+    }));
+    scr.ov.querySelector('[data-surprise]').onclick=()=>{
+      const pool=scored.filter(s=>s.score>=0.5&&!s.recentCook);
+      const pick=(pool.length?pool:scored)[Math.floor(Math.random()*(pool.length?pool.length:scored.length))];
+      toast(`🎲 היום אוכלים: ${pick.m.name}`);
+    };
+  };
+  scr.ov.querySelector('[data-close]').addEventListener('click',scr.close);
+  draw();
+}
 function renderBackup(){
   const items=state.sections.reduce((a,s)=>a+s.items.length,0);
   const nb=needsBackup();
@@ -1551,6 +1616,7 @@ function bind(){
     }
   });
   $('#newMealBtn').addEventListener('click',newMeal);
+  $('#eatBtn').addEventListener('click',eatFlow);
   const mq=$('#mealq'),mqc=$('#mealqClr');
   mq.addEventListener('input',()=>{mqc.hidden=!mq.value;renderMeals();});
   ['pointerdown','mousedown'].forEach(ev=>mqc.addEventListener(ev,e=>e.preventDefault()));
