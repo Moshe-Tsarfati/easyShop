@@ -272,7 +272,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v19';
+const APP_VERSION='v20';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -367,6 +367,7 @@ function normalize(){
   state.meals=sanitizeMeals(state.meals);
   state.groups=sanitizeGroups(state.groups,state.sections);
   state.history=sanitizeHistory(state.history);
+  if(state.inboxTopic)ensureInbox();
   state.collapsed=state.collapsed&&typeof state.collapsed==='object'?state.collapsed:{};
   if(!state.stagingInit){state.sections.forEach(s=>{if(/לשיבוץ/.test(s.name))s.staging=true;});state.stagingInit=true;}
   const I=index();
@@ -1379,6 +1380,47 @@ async function importListFile(f){
   setTab('list');commit();
   toast(`נטענו ${entries.length} פריטים`+(missing.length?` · ${missing.length} לא במאגר (תחת “ללא מחלקה”)`:''),undoTo(snap));
 }
+
+/* ---------- תיבת הוספה קולית (ntfy) ----------
+   הקיצור שולח את הטקסט המוכתב לנושא פרטי-למחצה ב-ntfy.sh,
+   והאפליקציה מושכת אותו בפתיחה/חזרה — ככה זה מגיע לאחסון של
+   אפליקציית מסך הבית ולא של כרום/ספארי. */
+function ensureInbox(){
+  if(!state.inboxTopic){
+    const rnd=()=>Math.random().toString(36).slice(2,10);
+    state.inboxTopic='easyshop-'+rnd()+rnd();
+    state.inboxSince=Math.floor(Date.now()/1000);
+    state.inboxSeen=[];
+  }
+}
+let inboxBusy=false;
+async function pollInbox(){
+  if(!state||inboxBusy)return;ensureInbox();inboxBusy=true;
+  try{
+    const since=state.inboxSince||0;
+    const r=await fetch(`https://ntfy.sh/${state.inboxTopic}/json?poll=1&since=${since}`);
+    if(!r.ok)return;
+    const text=await r.text();
+    const seen=new Set(state.inboxSeen||[]);let added=0,maxT=since;
+    for(const line of text.split('\n')){
+      if(!line.trim())continue;
+      let m;try{m=JSON.parse(line);}catch(e){continue;}
+      if(m.event!=='message'||!m.message)continue;
+      maxT=Math.max(maxT,m.time||0);
+      if(seen.has(m.id))continue;seen.add(m.id);
+      for(const raw of String(m.message).split(/[,،\n]/)){
+        const {name,note}=parseEntry(raw.trim());if(!name)continue;
+        const dup=findDup(name);
+        if(dup)addToList(dup.it.id,note,true);
+        else if(!state.list.some(e=>!e.pid&&norm(e.name)===norm(name)))
+          state.list.push({id:uid(),pid:null,name,sid:null,note,checked:false,addedAt:Date.now(),checkedAt:0});
+        added++;
+      }
+    }
+    state.inboxSince=maxT;state.inboxSeen=[...seen].slice(-100);
+    if(added){commit();toast(`🎙️ נוספו ${added} פריטים מהקיצור הקולי`);}else save();
+  }catch(e){}finally{inboxBusy=false;}
+}
 function renderBackup(){
   const items=state.sections.reduce((a,s)=>a+s.items.length,0);
   const nb=needsBackup();
@@ -1392,6 +1434,12 @@ function renderBackup(){
   <div class="bcard"><h3>🧾 היסטוריית קניות</h3>
     <p>${(state.history||[]).length?`נשמרו ${(state.history||[]).length} ניקויי מסומנים. אפשר לראות מה נקנה בכל פעם ולשחזר לרשימה.`:'עדיין אין היסטוריה. בכל פעם שתנקה מסומנים, הרשימה שנוקתה תישמר כאן.'}</p>
     <button class="btn wide" type="button" data-act="history">👁️ צפה בהיסטוריה</button>
+  </div>
+  <div class="bcard"><h3>🎙️ הוספה קולית מסירי</h3>
+    <p>הקיצור שולח את הטקסט המוכתב לתיבה הזו, והאפליקציה מושכת אותו בפתיחה — ככה זה מגיע לכאן ולא לכרום. כתובת התיבה (לא לשתף, היא כמו סיסמה):</p>
+    <p style="word-break:break-all"><b>https://ntfy.sh/${esc(state.inboxTopic||'')}</b></p>
+    <button class="btn wide" type="button" data-act="copyinbox">📋 העתק כתובת תיבה</button>
+    <button class="btn wide" type="button" data-act="pollinbox">🔄 בדוק עכשיו אם הגיע משהו</button>
   </div>
   <div class="bcard"><h3>📦 אחסון בדפדפן</h3>
     <p>הנתונים נשמרים בשני מקומות בדפדפן (IndexedDB ו־localStorage), ונטענת תמיד הגרסה העדכנית מביניהם.</p>
@@ -1519,10 +1567,12 @@ function bind(){
     else if(a.dataset.act==='restore')$('#fileIn').click();
     else if(a.dataset.act==='share')shareList();
     else if(a.dataset.act==='history')historyFlow();
+    else if(a.dataset.act==='copyinbox'){ensureInbox();try{await navigator.clipboard.writeText('https://ntfy.sh/'+state.inboxTopic);toast('כתובת התיבה הועתקה');}catch(e){toast('ההעתקה נכשלה, אפשר להעתיק ידנית');}}
+    else if(a.dataset.act==='pollinbox'){await pollInbox();toast('הבדיקה הסתיימה');}
     else if(a.dataset.act==='copy')copyList();
     else if(a.dataset.act==='paste')pasteListFlow();
     else if(a.dataset.act==='loadlist')$('#listIn').click();
-    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר והרשימה יחזרו לגרסת הבסיס (הגיבוי מ־23.12). המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals,history=state.history;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;state.history=history;normalize();commit();toast('אופס',undoTo(snap));}}
+    else if(a.dataset.act==='reset'){if(await confirmBox('לאפס את המאגר?','המאגר והרשימה יחזרו לגרסת הבסיס (הגיבוי מ־23.12). המאכלים נשמרים.','אפס',true)){const snap=clone(state);const keep=state.lastBackupAt,meals=state.meals,history=state.history,inboxTopic=state.inboxTopic,inboxSince=state.inboxSince,inboxSeen=state.inboxSeen;state=buildSeed();state.lastBackupAt=keep;state.meals=meals;state.history=history;state.inboxTopic=inboxTopic;state.inboxSince=inboxSince;state.inboxSeen=inboxSeen;normalize();commit();toast('אופס',undoTo(snap));}}
   });
   $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f);});
   $('#listIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importListFile(f);});
@@ -1531,7 +1581,8 @@ function bind(){
 /* ---------- הפעלה ---------- */
 (async function init(){
   $('#ver').textContent=APP_VERSION;
-  state=await load();normalize();bind();renderAll();setTab('list');checkPersist();
+  state=await load();normalize();ensureInbox();bind();renderAll();setTab('list');checkPersist();pollInbox();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollInbox();});
   // הוספה מהירה מהקישור (?add=חלב,לחם) — בשביל קיצור דרך קולי של סירי
   try{
     const add=new URLSearchParams(location.search).get('add');
