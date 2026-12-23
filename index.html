@@ -118,6 +118,7 @@ nav.tabs button.dot::after{content:'';position:absolute;top:7px;left:calc(50% - 
 .mbody p{margin:6px 0;color:var(--mut)}
 .mbody label{display:block;font-size:13px;color:var(--mut);margin:12px 0 0}
 .mbody input:not([type=checkbox]):not([type=radio]),.mbody select,.mbody textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.mbody input[type=color]{display:block;width:100%;height:46px;margin-top:4px;padding:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 .mbody label.chk{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:15px;margin:0;padding:9px 2px;border-bottom:1px solid var(--line)}
 .mbody label.chk input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .mlist{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-top:4px}
@@ -250,7 +251,9 @@ const SEED_MEALS=[{"id":"mxezd5lcs84bni","name":"לזניה","items":["mxeexeuax
 const SEED_LIST=[{"id":"mxqes0v34ifsxg","pid":"mxeexeua4s2zs9","name":"אבקת מרק ביחידות","sid":null,"note":"","checked":false,"addedAt":1797442369887,"checkedAt":0},{"id":"mxx3zrv043cumi","pid":"mxeexeuaiqa1en","name":"🥒 מלפפונים","sid":null,"note":"8","checked":false,"addedAt":1797847518924,"checkedAt":0},{"id":"mxx3zxit3j1gg7","pid":"mxeexeua61iio0","name":"גבינה צהובה","sid":null,"note":"","checked":false,"addedAt":1797847526261,"checkedAt":0},{"id":"mxx40o6p4lo9yo","pid":"mxeexeua3qtry8","name":"שום 🧄","sid":null,"note":"","checked":false,"addedAt":1797847560817,"checkedAt":0},{"id":"mxx40o6prkxk7m","pid":"mxeexeuajiul66","name":"פלפל שחור","sid":null,"note":"","checked":false,"addedAt":1797847560817,"checkedAt":0},{"id":"mxx40o6pnja08x","pid":"mxeexeua9jg9hu","name":"זיתי קלמטה","sid":null,"note":"","checked":false,"addedAt":1797847560817,"checkedAt":0},{"id":"mxx40o6pu2tkpu","pid":"mxeexeuay2cvod","name":"רסק עגבניות","sid":null,"note":"","checked":false,"addedAt":1797847560817,"checkedAt":0}];
 const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
-const APP_VERSION='v14';
+const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
+const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
+const APP_VERSION='v15';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -264,7 +267,7 @@ const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const norm=s=>String(s||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^\p{L}\p{N}%\s]/gu,' ').replace(/\s+/g,' ').trim();
 const secText=s=>(s.type==='מדף'?'מדף ':'')+s.name;
 const groupOf=sid=>(state&&state.groups||[]).find(g=>g.sectionIds.includes(sid));
-const groupBand=(g,edit)=>`<div class="grp-band"><span class="gb-kind">${esc(g.kind)}</span><span class="gb-name">${esc(g.name)}</span>${edit?`<button type="button" data-act="grpmenu" data-gid="${g.id}" aria-label="אפשרויות איגוד">⋯</button>`:''}</div>`;
+const groupBand=(g,edit)=>`<div class="grp-band" style="background:${esc(g.color||GROUP_COLORS[0])}"><span class="gb-kind">${esc(g.kind)}</span><span class="gb-name">${esc(g.name)}</span>${edit?`<button type="button" data-act="grpmenu" data-gid="${g.id}" aria-label="אפשרויות איגוד">⋯</button>`:''}</div>`;
 const secLabel=s=>(s.type==='מדף'?`<span class="badge">מדף</span>`:'')+esc(s.name);
 const moveIdx=(a,f,t)=>a.splice(t,0,a.splice(f,1)[0]);
 function fmtDate(t){if(!t)return '';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
@@ -328,8 +331,8 @@ function sanitizeList(arr){
 }
 function sanitizeGroups(arr,secs){
   const valid=new Set((secs||[]).map(s=>s.id)),used=new Set();
-  return (arr||[]).filter(g=>g&&typeof g==='object').map(g=>({
-    id:String(g.id||uid()),name:String(g.name||'איגוד'),kind:GROUP_KINDS.includes(g.kind)?g.kind:'אזור',
+  return (arr||[]).filter(g=>g&&typeof g==='object').map((g,gi)=>({
+    id:String(g.id||uid()),name:String(g.name||'איגוד'),kind:GROUP_KINDS.includes(g.kind)?g.kind:'אזור',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:GROUP_COLORS[gi%GROUP_COLORS.length],
     sectionIds:[...new Set((Array.isArray(g.sectionIds)?g.sectionIds:[]).map(String))].filter(id=>valid.has(id)&&!used.has(id)&&used.add(id))
   })).filter(g=>g.sectionIds.length>=2);
 }
@@ -544,7 +547,7 @@ function renderList(){
     if(!own.length&&!mir.length)continue;
     const g=groupOf(s.id);
     if(g&&!shownGrp.has(g.id)){shownGrp.add(g.id);h+=groupBand(g,false);}
-    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
+    h+=`<div class="grp"><div class="grp-h"${g?` style="color:${esc(g.color)}"`:''}>${secLabel(s)}</div><div class="card"${g?` style="background:color-mix(in srgb, ${esc(g.color)} 13%, var(--card));box-shadow:inset 4px 0 0 ${esc(g.color)},var(--sh)"`:''}>${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
   }
   const done=rows.filter(r=>r.e.checked).sort((a,b)=>b.e.checkedAt-a.e.checkedAt);
   if(done.length){const col=!!state.collapsed.__done;
@@ -726,7 +729,7 @@ function renderDB(){
     const ds=dbSel&&dbSel.sid===s.id;
     const col=!f&&!ds&&state.collapsed[s.id];
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
-    return `<div class="sec${col?' col':''}${ds?' dbsel':''}" data-sid="${s.id}">${band}
+    return `<div class="sec${col?' col':''}${ds?' dbsel':''}" data-sid="${s.id}"${g?` style="box-shadow:inset 4px 0 0 ${esc(g.color)},var(--sh)"`:''}>${band}
       <div class="sec-h"><span class="drag" data-drag="sec" aria-label="גרירה">⠿</span>
         <button class="sec-t" data-act="toggle" type="button"><span class="chev">${col?'◂':'▾'}</span>${secLabel(s)} <span class="cnt">(${s.items.length})</span>${ms?`<span class="mir">🔗 מציג ברשימה גם פריטים מ${esc(secText(ms.s))}</span>`:''}</button>
         <button class="more" data-act="secmenu" type="button" aria-label="אפשרויות מחלקה">⋯</button></div>
@@ -874,11 +877,12 @@ async function groupFlow(preSid,editGid){
     const n=f.n.value.trim();
     if(ids.length<2){toast('צריך לבחור לפחות 2 מחלקות');return;}
     if(!n){toast('צריך שם לאיגוד');return;}
-    return {ids,n,k:f.k.value};
+    return {ids,n,k:f.k.value,c:f.c.value};
   }});
   const r=await modal({title:eg?'עריכת איגוד':'איגוד מחלקות',
     html:`<p>בחר את המחלקות שמרכיבות יחד טור, שורה או אזור בסופר. הסדר בתוך האיגוד יישמר כפי שהוא עכשיו, והמחלקות יעברו להיות רצופות במקום של הראשונה מביניהן.</p><div class="mlist">${state.sections.map(s=>`<label class="chk"><input type="checkbox" name="g" value="${s.id}" ${pre.has(s.id)?'checked':''}> <span>${esc(secText(s))} <span class="cnt">(${s.items.length})</span>${groupOf(s.id)&&(!eg||groupOf(s.id).id!==eg.id)?' <span class="cnt">· כרגע ב'+esc(groupOf(s.id).kind)+' '+esc(groupOf(s.id).name)+'</span>':''}</span></label>`).join('')}</div>
       <label>סוג האיגוד${kindSelect('k',eg?eg.kind:'טור')}</label>
+      <label>צבע האיגוד<input type="color" name="c" value="${esc(eg&&eg.color?eg.color:nextGroupColor())}"></label>
       <label>שם האיגוד<input name="n" value="${esc(eg?eg.name:'')}" autocomplete="off" placeholder="למשל: טור שתייה וחטיפים"></label>`,
     buttons});
   if(!r)return;
@@ -894,7 +898,7 @@ async function groupFlow(preSid,editGid){
   const insertAt=rest.filter(s=>state.sections.indexOf(s)<firstIdx).length;
   rest.splice(insertAt,0,...members);
   state.sections=rest;
-  state.groups.push({id:eg?eg.id:uid(),name:r.n,kind:r.k,sectionIds:ids});
+  state.groups.push({id:eg?eg.id:uid(),name:r.n,kind:r.k,color:/^#[0-9a-f]{6}$/i.test(r.c||'')?r.c:nextGroupColor(),sectionIds:ids});
   commit();toast(`${r.k} “${r.n}” נשמר (${ids.length} מחלקות)`,undoTo(snap));
 }
 async function mergeFlow(pre){
