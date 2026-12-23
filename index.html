@@ -56,12 +56,12 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
 .qok{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;padding:16px}
 .tab{display:none;padding:0 12px 24px}.tab.active{display:block}
 .grp{margin-top:14px}
-.grp-band{display:flex;align-items:center;gap:8px;background:transparent;font-weight:800;font-size:16px;padding:2px 4px 0;margin:0}
-.grp-wrap{border-radius:18px;padding:12px 10px 16px;margin-top:18px}
+.grp-band{display:flex;align-items:center;gap:6px;background:transparent;font-weight:800;font-size:13.5px;line-height:1.2;padding:0 2px;margin:0}
+.grp-wrap{border-radius:18px;padding:8px 10px 14px;margin-top:18px}
 .grp-wrap .grp{margin-top:12px}
-.grp-band .gb-kind{color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.grp-band .gb-kind{color:#fff;border-radius:5px;padding:0 6px;font-size:11px;font-weight:700}
 .grp-band .gb-name{flex:1}
-.grp-band button{border:0;background:transparent;color:inherit;font-size:19px;width:34px;height:34px;border-radius:8px;flex:none}
+.grp-band button{border:0;background:transparent;color:inherit;font-size:17px;width:28px;height:24px;border-radius:8px;flex:none}
 .sec.gbg{padding:10px;margin-bottom:0;border-radius:0;box-shadow:none}
 .sec.gbg-first{border-radius:18px 18px 0 0;margin-top:14px}
 .sec.gbg-last{border-radius:0 0 18px 18px;margin-bottom:14px}
@@ -69,7 +69,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
 .sec.gbg .sec-h{border-radius:14px 14px 0 0}
 .sec.gbg .sec-b{border-radius:0 0 14px 14px;overflow:hidden}
 .sec.gbg.col .sec-h{border-radius:14px}
-.sec .grp-band{margin:0 0 10px}
+.sec .grp-band{margin:0 0 6px}
 .grp-h{font-size:13px;font-weight:700;color:var(--mut);padding:0 6px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{font-size:11px;font-weight:600;background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 6px;margin-inline-end:4px}
 .card{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
@@ -262,7 +262,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v16';
+const APP_VERSION='v17';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
