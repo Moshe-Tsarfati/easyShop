@@ -298,7 +298,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v22';
+const APP_VERSION='v23';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -818,6 +818,24 @@ async function rowMenu(eid){
     if(loc)moveProduct(e.pid,sid);
     else{const ex=findDup(name);if(ex){moveProduct(ex.it.id,sid);e.pid=ex.it.id;}else{const it={id:uid(),name,uses:1};state.sections.find(s=>s.id===sid).items.push(it);e.pid=it.id;}e.sid=null;}
     commit();toast(`הועבר ל${secText(state.sections.find(s=>s.id===sid))}`,undoTo(snap));}
+  else if(v==='addafter'){
+    const n=await ask(`מוצר חדש אחרי “${loc.it.name}”`,'',{ph:'שם המוצר החדש'});
+    if(n){
+      const dup=findDup(n);
+      if(dup&&dup.s===loc.s)toast(`כבר קיים במחלקה: ${dup.it.name}`);
+      else if(dup){
+        if(await confirmBox('המוצר כבר קיים',`“${dup.it.name}” נמצא ב${secText(dup.s)}. להעביר אותו לכאן, אחרי “${loc.it.name}”?`,'העבר')){
+          const snap=clone(state);moveProduct(dup.it.id,loc.s.id);
+          const items=loc.s.items,from=items.findIndex(x=>x.id===dup.it.id),to=items.findIndex(x=>x.id===pid);
+          moveIdx(items,from,to+1);commit();toast(`“${dup.it.name}” הועבר לכאן`,undoTo(snap));
+        }
+      }else{
+        const snap=clone(state);
+        loc.s.items.splice(loc.ii+1,0,{id:uid(),name:n,uses:0,barcode:'',reorderDays:0});
+        commit();toast(`“${n}” נוסף אחרי “${loc.it.name}”`,undoTo(snap));
+      }
+    }
+  }
   else if(v==='rename'){const n=await ask('שינוי שם',name);if(n){pushUndo(`שינוי שם “${name}”`);if(loc)loc.it.name=n;e.name=n;commit();}}
   else if(v==='toggle')toggle(eid);
   else if(v==='del'){pushUndo(`הסרת “${name}”`);const snap=clone(state);state.list=state.list.filter(x=>x!==e);commit();toast(`“${name}” הוסר`,undoTo(snap));}
@@ -1027,6 +1045,7 @@ async function itMenu(pid){
   const inList=state.list.find(e=>e.pid===pid&&!e.checked);
   const v=await sheet(loc.it.name+' · '+secText(loc.s),[
     {label:inList?'✓ כבר ברשימה':'🛒 הוסף לרשימה',value:'list',disabled:!!inList},
+    {label:'➕ הוסף מוצר אחרי זה',value:'addafter'},
     {label:'📝 שינוי שם',value:'rename'},
     {label:'↔️ העבר למחלקה אחרת',value:'move'},
     {label:'💡 המלצת חוסר: '+(loc.it.reorderDays?`כל ${loc.it.reorderDays} ימים`:'לא מוגדרת'),value:'reorder'},
