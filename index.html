@@ -272,7 +272,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v21';
+const APP_VERSION='v20';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -1408,10 +1408,7 @@ async function pollInbox(){
       if(m.event!=='message'||!m.message)continue;
       maxT=Math.max(maxT,m.time||0);
       if(seen.has(m.id))continue;seen.add(m.id);
-      let body=String(m.message);
-      const sep=body.indexOf(' | ');
-      if(sep>0&&sep<60){const key='k:'+body.slice(0,sep);if(seen.has(key))continue;seen.add(key);body=body.slice(sep+3);}
-      for(const raw of body.split(/[,،\n]/)){
+      for(const raw of String(m.message).split(/[,،\n]/)){
         const {name,note}=parseEntry(raw.trim());if(!name)continue;
         const dup=findDup(name);
         if(dup)addToList(dup.it.id,note,true);
