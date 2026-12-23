@@ -56,11 +56,20 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
 .qok{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;padding:16px}
 .tab{display:none;padding:0 12px 24px}.tab.active{display:block}
 .grp{margin-top:14px}
-.grp-band{display:flex;align-items:center;gap:8px;background:var(--acc);color:#fff;font-weight:700;font-size:15px;padding:9px 14px;margin:18px 0 10px;border-radius:12px}
-.grp-band .gb-kind{background:rgba(255,255,255,.22);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.grp-band{display:flex;align-items:center;gap:8px;background:transparent;font-weight:800;font-size:16px;padding:2px 4px 0;margin:0}
+.grp-wrap{border-radius:18px;padding:12px 10px 16px;margin-top:18px}
+.grp-wrap .grp{margin-top:12px}
+.grp-band .gb-kind{color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
 .grp-band .gb-name{flex:1}
-.grp-band button{border:0;background:transparent;color:#fff;font-size:19px;width:34px;height:34px;border-radius:8px;flex:none}
-.sec .grp-band{margin:0;border-radius:0}
+.grp-band button{border:0;background:transparent;color:inherit;font-size:19px;width:34px;height:34px;border-radius:8px;flex:none}
+.sec.gbg{padding:10px;margin-bottom:0;border-radius:0;box-shadow:none}
+.sec.gbg-first{border-radius:18px 18px 0 0;margin-top:14px}
+.sec.gbg-last{border-radius:0 0 18px 18px;margin-bottom:14px}
+.sec.gbg .sec-h,.sec.gbg .sec-b{background:var(--card)}
+.sec.gbg .sec-h{border-radius:14px 14px 0 0}
+.sec.gbg .sec-b{border-radius:0 0 14px 14px;overflow:hidden}
+.sec.gbg.col .sec-h{border-radius:14px}
+.sec .grp-band{margin:0 0 10px}
 .grp-h{font-size:13px;font-weight:700;color:var(--mut);padding:0 6px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{font-size:11px;font-weight:600;background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 6px;margin-inline-end:4px}
 .card{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
@@ -253,7 +262,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v15';
+const APP_VERSION='v16';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -267,7 +276,7 @@ const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const norm=s=>String(s||'').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^\p{L}\p{N}%\s]/gu,' ').replace(/\s+/g,' ').trim();
 const secText=s=>(s.type==='מדף'?'מדף ':'')+s.name;
 const groupOf=sid=>(state&&state.groups||[]).find(g=>g.sectionIds.includes(sid));
-const groupBand=(g,edit)=>`<div class="grp-band" style="background:${esc(g.color||GROUP_COLORS[0])}"><span class="gb-kind">${esc(g.kind)}</span><span class="gb-name">${esc(g.name)}</span>${edit?`<button type="button" data-act="grpmenu" data-gid="${g.id}" aria-label="אפשרויות איגוד">⋯</button>`:''}</div>`;
+const groupBand=(g,edit)=>`<div class="grp-band" style="color:${esc(g.color||GROUP_COLORS[0])}"><span class="gb-kind" style="background:${esc(g.color||GROUP_COLORS[0])}">${esc(g.kind)}</span><span class="gb-name">${esc(g.name)}</span>${edit?`<button type="button" data-act="grpmenu" data-gid="${g.id}" aria-label="אפשרויות איגוד">⋯</button>`:''}</div>`;
 const secLabel=s=>(s.type==='מדף'?`<span class="badge">מדף</span>`:'')+esc(s.name);
 const moveIdx=(a,f,t)=>a.splice(t,0,a.splice(f,1)[0]);
 function fmtDate(t){if(!t)return '';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
@@ -539,16 +548,21 @@ function renderList(){
   let h='';
   const none=(by.get('__none')||[]).filter(r=>!r.e.checked).sort(sortf);
   if(none.length)h+=`<div class="grp"><div class="grp-h">ללא מחלקה</div><div class="card">${none.map(r=>rowH(r)).join('')}</div></div>`;
-  const shownGrp=new Set();
+  let openGrp=null;
   for(const s of state.sections){
     const own=(by.get(s.id)||[]).filter(r=>!r.e.checked).sort(sortf);
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
     const mir=ms?(by.get(s.mirrorOf)||[]).slice().sort(sortf):[];
     if(!own.length&&!mir.length)continue;
     const g=groupOf(s.id);
-    if(g&&!shownGrp.has(g.id)){shownGrp.add(g.id);h+=groupBand(g,false);}
-    h+=`<div class="grp"><div class="grp-h"${g?` style="color:${esc(g.color)}"`:''}>${secLabel(s)}</div><div class="card"${g?` style="background:color-mix(in srgb, ${esc(g.color)} 13%, var(--card));box-shadow:inset 4px 0 0 ${esc(g.color)},var(--sh)"`:''}>${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
+    if((g?g.id:null)!==openGrp){
+      if(openGrp)h+='</div>';
+      openGrp=g?g.id:null;
+      if(g)h+=`<div class="grp-wrap" style="background:color-mix(in srgb, ${esc(g.color)} 16%, transparent)">${groupBand(g,false)}`;
+    }
+    h+=`<div class="grp"><div class="grp-h">${secLabel(s)}</div><div class="card">${own.map(r=>rowH(r)).join('')}${mir.length?`<div class="sub">🔗 גם מ${esc(secText(ms.s))}</div>${mir.map(r=>rowH(r,true)).join('')}`:''}</div></div>`;
   }
+  if(openGrp)h+='</div>';
   const done=rows.filter(r=>r.e.checked).sort((a,b)=>b.e.checkedAt-a.e.checkedAt);
   if(done.length){const col=!!state.collapsed.__done;
     h+=`<div class="grp"><div class="grp-h"><button class="linkbtn" type="button" data-act="togdone">${col?'◂':'▾'} מסומנים (${done.length})</button><button class="linkbtn r" type="button" data-act="cleardone">נקה מסומנים</button></div>${col?'':`<div class="card">${done.map(r=>rowH(r)).join('')}</div>`}</div>`;}
@@ -726,10 +740,12 @@ function renderDB(){
     if(f&&!items.length&&!norm(s.name).includes(f))return '';
     const g=groupOf(s.id);let band='';
     if(g&&!shownGrp.has(g.id)){shownGrp.add(g.id);band=groupBand(g,true);}
+    const gIdx=g?g.sectionIds.indexOf(s.id):-1;
+    const gCls=g?' gbg'+(gIdx===0?' gbg-first':'')+(gIdx===g.sectionIds.length-1?' gbg-last':''):'';
     const ds=dbSel&&dbSel.sid===s.id;
     const col=!f&&!ds&&state.collapsed[s.id];
     const ms=s.mirrorOf&&I.secs.get(s.mirrorOf);
-    return `<div class="sec${col?' col':''}${ds?' dbsel':''}" data-sid="${s.id}"${g?` style="box-shadow:inset 4px 0 0 ${esc(g.color)},var(--sh)"`:''}>${band}
+    return `<div class="sec${col?' col':''}${ds?' dbsel':''}${gCls}" data-sid="${s.id}"${g?` style="background:color-mix(in srgb, ${esc(g.color)} 16%, transparent)"`:''}>${band}
       <div class="sec-h"><span class="drag" data-drag="sec" aria-label="גרירה">⠿</span>
         <button class="sec-t" data-act="toggle" type="button"><span class="chev">${col?'◂':'▾'}</span>${secLabel(s)} <span class="cnt">(${s.items.length})</span>${ms?`<span class="mir">🔗 מציג ברשימה גם פריטים מ${esc(secText(ms.s))}</span>`:''}</button>
         <button class="more" data-act="secmenu" type="button" aria-label="אפשרויות מחלקה">⋯</button></div>
