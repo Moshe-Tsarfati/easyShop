@@ -52,7 +52,9 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--fg)}
 .qd.cur{border-color:var(--acc)}
 .qd.empty{color:var(--mut);font-weight:400}
 .qdigits input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;caret-color:transparent}
-.qhint{text-align:center;font-size:12.5px;color:var(--mut);margin-bottom:14px}
+.qhint{text-align:center;font-size:12.5px;color:var(--mut);margin-bottom:10px}
+.qnote{display:block;width:100%;box-sizing:border-box;font-size:17px;padding:13px 14px;margin-bottom:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);outline:none;font-family:inherit}
+.qnote:focus{border-color:var(--acc)}
 .qok{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;padding:16px}
 .tab{display:none;padding:0 12px 24px}.tab.active{display:block}
 .grp{margin-top:14px}
@@ -311,7 +313,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v26';
+const APP_VERSION='v27';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -550,25 +552,41 @@ function pickSugg(r){const {note}=parseEntry($('#q').value);addToList(r.it.id,no
    נפתח באופן סינכרוני בתוך הלחיצה כדי שהאייפון יפתח את המקלדת. */
 function qtyFlow(r,backToSearch=true){
   const q=$('#q');
+  const existing=state.list.find(e=>e.pid===r.it.id&&!e.checked);
+  let initQty='',initNote='';
+  if(existing&&existing.note){
+    const m=existing.note.match(/^(\d{1,2})(?:\s+(.*))?$/);
+    if(m){initQty=m[1];initNote=m[2]||'';}else initNote=existing.note;
+  }
   const ov=document.createElement('div');ov.className='qov';
-  ov.innerHTML=`<div class="qbox" role="dialog" aria-label="כמות">
-    <div class="qhead"><div><small>כמות</small><b>${esc(r.it.name)}</b></div><button class="iconbtn" type="button" data-x aria-label="סגור">✕</button></div>
+  ov.innerHTML=`<div class="qbox" role="dialog" aria-label="כמות והערה">
+    <div class="qhead"><div><small>כמות / הערה</small><b>${esc(r.it.name)}</b></div><button class="iconbtn" type="button" data-x aria-label="סגור">✕</button></div>
     <div class="qdigits"><div class="qd"></div><div class="qd"></div>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="כמות"></div>
-    <div class="qhint">ספרה שנייה מאשרת אוטומטית</div>
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="כמות" value="${esc(initQty)}"></div>
+    <div class="qhint">ספרה שנייה מאשרת אוטומטית · להערה לחץ בשדה שלמטה</div>
+    <input class="qnote" type="text" autocomplete="off" placeholder="הערה (לא חובה) — למשל: גדול, בלי מלח" value="${esc(initNote)}" aria-label="הערה">
     <button class="qok" type="button">אשר</button></div>`;
   document.body.appendChild(ov);
-  const inp=ov.querySelector('input'),ds=ov.querySelectorAll('.qd'),ok=ov.querySelector('.qok');
-  let done=false;
+  const inp=ov.querySelector('.qdigits input'),noteInp=ov.querySelector('.qnote'),ds=ov.querySelectorAll('.qd'),ok=ov.querySelector('.qok');
+  let done=false,autoTimer=null,noteTouched=!!initNote;
+  const combined=()=>{
+    const n=parseInt(inp.value,10),t=noteInp.value.trim();
+    return [n>0?String(n):'',t].filter(Boolean).join(' ');
+  };
   const draw=()=>{const v=inp.value;ds.forEach((d,i)=>{d.textContent=v[i]||'_';d.classList.toggle('empty',!v[i]);d.classList.toggle('cur',i===Math.min(v.length,1));});
-    ok.textContent=v?`אשר · ${+v}`:'אשר';};
-  const close=()=>{done=true;ov.remove();};
-  const confirm=()=>{if(done)return;const n=parseInt(inp.value,10);close();
-    if(!backToSearch){const was=state.list.some(e=>e.pid===r.it.id&&!e.checked);addToList(r.it.id,n>0?String(n):'');if(!was)toast(`✓ “${r.it.name}” נוסף לרשימה${n>0?' · '+n:''}`);return;}
-    addToList(r.it.id,n>0?String(n):'');q.value='';q.focus();renderSugg();};
+    const c=combined();ok.textContent=c?`אשר · ${c}`:'אשר';};
+  const close=()=>{done=true;clearTimeout(autoTimer);ov.remove();};
+  const confirm=()=>{if(done)return;const note=combined();close();
+    if(!backToSearch){const was=state.list.some(e=>e.pid===r.it.id&&!e.checked);addToList(r.it.id,note);if(!was)toast(`✓ “${r.it.name}” נוסף לרשימה${note?' · '+note:''}`);return;}
+    addToList(r.it.id,note);q.value='';q.focus();renderSugg();};
   const cancel=()=>{if(done)return;close();if(backToSearch){q.focus();renderSugg();}};
-  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,2);draw();if(inp.value.length===2)confirm();});
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,2);draw();
+    clearTimeout(autoTimer);
+    if(inp.value.length===2&&!noteTouched)autoTimer=setTimeout(confirm,900);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirm();}else if(e.key==='Escape')cancel();});
+  noteInp.addEventListener('focus',()=>{noteTouched=true;clearTimeout(autoTimer);});
+  noteInp.addEventListener('input',draw);
+  noteInp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirm();}else if(e.key==='Escape')cancel();});
   ok.addEventListener('pointerdown',e=>e.preventDefault());
   ok.addEventListener('click',confirm);
   ov.querySelector('[data-x]').addEventListener('click',cancel);
