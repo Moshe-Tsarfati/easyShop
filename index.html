@@ -313,7 +313,7 @@ const TYPES=['מחלקה','מדף'];
 const GROUP_KINDS=['טור','שורה','אזור'];
 const GROUP_COLORS=['#1f7a4d','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#b45309','#dc2626','#4f46e5','#0d9488','#65a30d','#c026d3'];
 const nextGroupColor=()=>GROUP_COLORS.find(c=>!(state&&state.groups||[]).some(g=>g.color===c))||GROUP_COLORS[((state&&state.groups||[]).length)%GROUP_COLORS.length];
-const APP_VERSION='v27';
+const APP_VERSION='v28';
 const APP_ID='supermarket-list', LS_KEY='supermarket-app-state', IDB_NAME='supermarket-app', IDB_KEY='state';
 
 /* ---------- עזרים ---------- */
@@ -545,7 +545,7 @@ function addToList(pid,note='',noUndo=false){
     e={id:uid(),pid,name:loc.it.name,sid:null,note,checked:false,addedAt:Date.now(),checkedAt:0};
     state.list.push(e);
   }
-  flashId=e.id;commit();
+  flashId=e.id;forgottenShown=false;commit();
 }
 function pickSugg(r){const {note}=parseEntry($('#q').value);addToList(r.it.id,note);const q=$('#q');q.value='';q.focus();renderSugg();}
 /* חלון כמות: מקלדת מספרים, עד 2 ספרות, ספרה שנייה מאשרת מיד.
@@ -654,7 +654,9 @@ function renderList(){
   $('#count').textContent=tab==='list'&&left?`${left} נותרו`:'';
 }
 function entryName(e){const loc=e.pid&&index().items.get(e.pid);return loc?loc.it.name:e.name;}
-function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;pushUndo(`${e.checked?'ביטול סימון':'סימון'} “${entryName(e)}”`);selected.delete(eid);e.checked=!e.checked;e.checkedAt=e.checked?Date.now():0;commit();}
+function toggle(eid){const e=state.list.find(x=>x.id===eid);if(!e)return;pushUndo(`${e.checked?'ביטול סימון':'סימון'} “${entryName(e)}”`);selected.delete(eid);e.checked=!e.checked;e.checkedAt=e.checked?Date.now():0;commit();
+  if(!e.checked)forgottenShown=false;
+  else if(!forgottenShown&&state.list.length>=3&&state.list.every(x=>x.checked)){forgottenShown=true;setTimeout(forgottenFlow,450);}}
 function toggleSel(eid){if(!selectMode)selectMode=true;if(selected.has(eid))selected.delete(eid);else selected.add(eid);renderList();}
 async function bulkAssign(){
   const ids=[...selected].filter(id=>state.list.some(e=>e.id===id));if(!ids.length)return;
@@ -903,6 +905,7 @@ async function listMenu(){
     {label:'💡 המלצות חוסרים',value:'due'},
     {label:'📷 סריקת ברקוד',value:'scan'},
     {label:'🍳 מה לאכול היום?',value:'eat'},
+    {label:'🏁 סיימתי קנייה — בדוק אם שכחתי',value:'forgot'},
     {label:'🧹 נקה מסומנים',value:'clear',disabled:!state.list.some(e=>e.checked)},
     {label:'🗑️ נקה את כל הרשימה',value:'all',danger:true,disabled:!state.list.length}]);
   if(v==='copy')copyList();
@@ -913,6 +916,7 @@ async function listMenu(){
   else if(v==='due')dueFlow();
   else if(v==='scan')scanFlow(null);
   else if(v==='eat')eatFlow();
+  else if(v==='forgot')forgottenFlow();
   else if(v==='clear')clearDone();
   else if(v==='all'){if(await confirmBox('לנקות את כל הרשימה?','כל הפריטים יוסרו מהרשימה הנוכחית. המאגר לא משתנה.','נקה',true)){pushUndo('ניקוי הרשימה');const snap=clone(state);state.list=[];commit();toast('הרשימה נוקתה',undoTo(snap));}}
 }
@@ -1643,7 +1647,8 @@ function renderShop(){
   const left=total-doneN;
   if(!left){
     el.innerHTML=`<div class="shopwrap"><div class="shopdone">🎉<br>${total?'הכול נקנה':'הרשימה ריקה'}</div>
-      ${doneN?`<button class="btn primary wide" type="button" data-shop="clear">🧹 נקה ${doneN} מסומנים</button>`:''}</div>`;
+      ${doneN?`<button class="btn wide" type="button" data-shop="forgot">🏁 בדוק אם שכחתי משהו</button>
+      <button class="btn primary wide" type="button" data-shop="clear">🧹 נקה ${doneN} מסומנים</button>`:''}</div>`;
     el.querySelectorAll('[data-shop]').forEach(b=>b.addEventListener('click',()=>shopAct(b.dataset.shop)));
     return;
   }
@@ -1672,6 +1677,7 @@ function renderShop(){
     <div class="shoplist">${open.map(itemBtn).join('')}</div>
     ${done.length?`<div class="shopdone-list">${done.map(r=>`<button type="button" class="shopbtn done" data-unbuy="${r.e.id}"><span class="shopbtn-nm">${esc(r.name)}</span><span>↩️</span></button>`).join('')}</div>`:''}
     <button class="shopscan" type="button" data-shop="scan">📷 סרוק ברקוד לסימון</button>
+    <button class="btn wide" type="button" data-shop="forgot">🏁 סיימתי — בדוק אם שכחתי משהו</button>
     <div class="shoprow">
       <button class="btn" type="button" data-shop="prev" ${prev?'':'disabled'} style="flex:1">→ ${prev?esc(prev.label):'אין קודמת'}</button>
       <button class="btn" type="button" data-shop="next" ${next?'':'disabled'} style="flex:1">${next?esc(next.label):'אין הבאה'} ←</button>
@@ -1688,6 +1694,7 @@ async function shopAct(act){
   const depts=shopDepts();
   const di=depts.findIndex(d=>d.sid===shopSid);
   if(act==='clear'){clearDone();return;}
+  if(act==='forgot'){forgottenFlow();return;}
   if(act==='map'){shopMap();return;}
   if(act==='prev'||act==='next'){
     const pool=act==='prev'?depts.slice(0,di).reverse():depts.slice(di+1);
@@ -1745,6 +1752,69 @@ function shopMap(){
   scr.body.querySelectorAll('[data-sid]').forEach(b=>b.addEventListener('click',()=>{
     shopSid=b.dataset.sid;scr.close();renderShop();window.scrollTo(0,0);
   }));
+}
+
+/* ---------- בדיקת "שכחתי?" בסוף קנייה ---------- */
+let forgottenShown=false;
+function forgottenCandidates(){
+  const I=index();
+  const inList=new Set(state.list.map(e=>e.pid).filter(Boolean));
+  const boughtNow=new Set(state.list.filter(e=>e.checked).map(e=>e.pid).filter(Boolean));
+  const trips=(state.history||[]).slice(0,8);
+  const freq=new Map();
+  for(const t of trips){
+    const seen=new Set();
+    for(const it of t.items){
+      const pid=it.pid||(findDup(it.name)||{}).it?.id;
+      if(pid&&!seen.has(pid)){seen.add(pid);freq.set(pid,(freq.get(pid)||0)+1);}
+    }
+  }
+  const lastBought=lastBoughtMap();
+  const out=[];
+  for(const [pid,count] of freq){
+    if(inList.has(pid)||boughtNow.has(pid))continue;
+    if(trips.length>=2&&count>=Math.max(2,Math.ceil(trips.length/2))){
+      const loc=I.items.get(pid);if(!loc)continue;
+      out.push({pid,name:loc.it.name,sec:secText(loc.s),reason:`נקנה ב־${count} מתוך ${trips.length} הקניות האחרונות`,score:count});
+    }
+  }
+  for(const s of state.sections)for(const it of s.items){
+    if(!it.reorderDays||inList.has(it.id)||out.some(o=>o.pid===it.id))continue;
+    const lb=lastBought.get(it.id)||lastBought.get('n:'+norm(it.name));
+    if(lb&&(Date.now()-lb)/864e5>=it.reorderDays)
+      out.push({pid:it.id,name:it.name,sec:secText(s),reason:`עברו ${Math.floor((Date.now()-lb)/864e5)} ימים מהקנייה האחרונה`,score:1});
+  }
+  return out.sort((a,b)=>b.score-a.score).slice(0,12);
+}
+async function forgottenFlow(){
+  const open=state.list.filter(e=>!e.checked);
+  const cands=forgottenCandidates();
+  if(!open.length&&!cands.length){
+    const v=await sheet('🏁 סיום קנייה',[
+      {label:'🧹 הכול בסדר — נקה מסומנים וסיים',value:'clear',disabled:!state.list.some(e=>e.checked)},
+      {label:'↩️ חזור לרשימה',value:null}]);
+    if(v==='clear')clearDone();
+    return;
+  }
+  const scr=openScreen({title:'🏁 רגע לפני הקופה',sub:'בדיקה שלא שכחת כלום',
+    foot:`<button class="btn" type="button" data-finish>🧹 נקה וסיים</button><button class="btn primary" type="button" data-add>הוסף נבחרים לרשימה</button>`});
+  const row=(pid,name,sub,checked)=>`<label class="meal${checked?' on':''}" style="cursor:pointer"><input type="checkbox" data-pid="${pid||''}" ${checked?'checked':''} style="width:22px;height:22px;flex:none"><span class="nm">${esc(name)}<small>${esc(sub)}</small></span></label>`;
+  scr.body.innerHTML=`
+    ${open.length?`<p class="hint">עדיין לא סומנו ברשימה (${open.length}) — אם לא מצאת אותם, אפשר להשאיר אותם לקנייה הבאה:</p>
+      <div class="card">${open.map(e=>row(e.pid,entryName(e),'ברשימה, לא סומן',false)).join('')}</div>`:''}
+    ${cands.length?`<p class="hint">מוצרים שבדרך כלל קונים ולא נקנו הפעם:</p>
+      <div class="card">${cands.map(c=>row(c.pid,c.name,`${c.sec} · ${c.reason}`,true)).join('')}</div>`
+      :'<p class="hint">אין מוצרי יסוד חסרים לפי ההיסטוריה. ככל שתקנה יותר עם האפליקציה, הבדיקה תתחדד.</p>'}`;
+  scr.body.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>cb.closest('.meal').classList.toggle('on',cb.checked)));
+  scr.ov.querySelector('[data-add]').addEventListener('click',()=>{
+    const picked=[...scr.body.querySelectorAll('input[type=checkbox]:checked')].map(cb=>cb.dataset.pid).filter(Boolean);
+    scr.close();
+    if(!picked.length){toast('לא נבחר כלום');return;}
+    picked.forEach(pid=>addToList(pid,'',true));commit();forgottenShown=false;
+    toast(`נוספו ${picked.length} פריטים לרשימה — חזרה למחלקות`);
+    if(tab==='shop')renderShop();
+  });
+  scr.ov.querySelector('[data-finish]').addEventListener('click',()=>{scr.close();clearDone();});
 }
 function renderBackup(){
   const items=state.sections.reduce((a,s)=>a+s.items.length,0);
